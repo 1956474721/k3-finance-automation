@@ -1,0 +1,7 @@
+coverage.data
+png/*.png
+png_output/*.png
+svg/*.svg
+svg_output/*.png
+tag_output/*
+__pycache__/
