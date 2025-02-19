@@ -1,16 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fas_app.service.k3_service import K3CloudService, K3DataService
 from fas_app.schema.response import DataRequest,ServiceResponse
-from typing import Dict,Generator
+from typing import Generator
 
 router = APIRouter(prefix="/k3", tags=["K3"])
 
 
 # todo get_data_service这个方法会导致每个请求都登录一次,因为你在init中登录了.这里应该改成单例模式避免每个请求登录一次
 def get_cloud_service() -> Generator[K3CloudService, None, None]:
-    k3_serice = K3CloudService()
+    k3_service = K3CloudService()
     try:
-        yield k3_serice
+        yield k3_service
     finally:
         pass
 

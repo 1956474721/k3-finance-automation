@@ -1,6 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Any, List, Dict, Optional
-from decimal import Decimal
+from typing import Any, List, Dict
 
 
 # 收入成本表和多账簿的Response数据结构定义
