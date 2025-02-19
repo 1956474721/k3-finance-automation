@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Any, List, Dict, Union
+from typing import List, Dict, Union
 
 # 收入成本表请求体数据结构定义
 class K3RevenueCostConfig(BaseModel):

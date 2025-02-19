@@ -1,6 +1,5 @@
 from datetime import datetime
 from fastapi import HTTPException
-from pydantic import ValidationError
 
 
 def validate_date(date: str, format_str: str = "%Y-%m-%d %H:%M:%S") -> datetime:

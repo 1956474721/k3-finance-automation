@@ -1,19 +1,21 @@
 import copy
+from typing import Any, List
+
 # todo 不需要用到到的模块删除,不要留着
-import json
-import time
 
 import requests
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 # todo 禁止用*,要非常明确导入的模块是什么
-from fas_app.config.settings import *
-from fas_app.config.req_body import *
-from fas_app.schema.request import *
-from fas_app.schema.response import *
-from fas_app.service.database_service import *
-from datetime import timedelta
-from fas_app.utils.data_validation import *
+from fas_app.config.settings import k3LoginReq,K3HOST,k3LoginAPI,K3GetSysReportDataAPI,k3BillQueryAPI
+from fas_app.config.req_body import RevenueCostReportDayReq,VoucherReq,SupplierReq,BalanceAssetsReq
+from fas_app.schema.request import K3RevenueCostConfig,K3VoucherConfig,K3SupplierConfig,K3BalanceAssetsConfig
+from fas_app.schema.response import RevenueCostApiResponse,VoucherResponse,SupplierResponse,BalanceAssetsApiResponse,DataRequest
+from fas_app.service.database_service import RevenueCostInserter,SupplierInserter,VoucherInserter,BalanceAssetsInserter
+from datetime import timedelta, datetime
+from fas_app.utils.data_validation import validate_date,validate_date_range,validate_period,validate_period_range,validate_year,validate_filter
+import threading
 
 INSERTER_MAPPING = {
     'RevenueCostReport': RevenueCostInserter,
@@ -25,10 +27,22 @@ INSERTER_MAPPING = {
 
 # todo login会导致重复登录
 class K3CloudService:
+    _instance = None
+    _lock = threading.Lock()
+
     def __init__(self):
-        self.host = K3HOST
-        self.cookies = None
-        self.login()
+        pass
+        # self.host = K3HOST
+        # self.cookies = None
+
+    def __new__(cls):
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super().__new__(cls)
+                cls._instance.host = K3HOST
+                cls._instance.cookies = None
+                cls._instance.login()
+        return cls._instance
 
     def login(self):
         response = requests.post(
@@ -143,7 +157,7 @@ class K3DataService:
         self.cloud_service = cloud_service
         self.response = None
 
-    def _call_k3_service(self, params, config_class, api_endpoint, report_type, response_model, data_path):
+    def _call_k3_service(self, params:dict, config_class:Any, api_endpoint, report_type, response_model, data_path):
         """
         通用K3服务调用方法
         :param params:
@@ -227,7 +241,8 @@ class K3DataService:
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
         message = {
-            "message": "执行数据拉取任务成功"
+            "message": f"执行收入成本表数据拉取任务成功,共计写入{sum(results)}条数据",
+            "inserted_count":sum(results)
         }
         return message
 
@@ -257,7 +272,8 @@ class K3DataService:
         except HTTPException as e:
             raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
         message = {
-            "message": f"成功插入{row_count}条凭证数据到凭证查询表中"
+            "message": f"成功插入{row_count}条凭证数据到凭证查询表中",
+            "inserted_count":row_count
         }
         return message
 
@@ -293,7 +309,8 @@ class K3DataService:
         except HTTPException as e:
             raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
         message = {
-            "message": f"成功插入{row_count}条数据到多账簿科目余额表（资产负债类）中"
+            "message": f"成功插入{row_count}条数据到多账簿科目余额表（资产负债类）中",
+            "inserted_count":row_count
         }
         return message
 
@@ -321,6 +338,7 @@ class K3DataService:
         except HTTPException as e:
             raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
         message = {
-            "message": f"成功插入{row_count}条供应商数据到供应商表中"
+            "message": f"成功插入{row_count}条供应商数据到供应商表中",
+            "inserted_count":row_count
         }
         return message
