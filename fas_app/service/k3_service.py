@@ -7,87 +7,181 @@ from fastapi import HTTPException
 
 from fas_app.config.settings import *
 from fas_app.config.req_body import *
-from typing import Any
+from typing import Type, Generic, TypeVar
 from fas_app.schema.request import *
 from fas_app.schema.response import *
-from fas_app.service.starrocks_service import InsertToStarrocks
+from fas_app.service.database_service import *
 from datetime import datetime, timedelta
-# from fas_app.schema.request import
+from fas_app.utils.data_validation import *
 
+INSERTER_MAPPING = {
+    'RevenueCostReport': RevenueCostInserter,
+    'Supplier': SupplierInserter,
+    'Voucher': VoucherInserter,
+    'BalanceAssets': BalanceAssetsInserter
+}
 
 class K3CloudService:
     def __init__(self):
         self.host = K3HOST
-        # self.cookies = None
-        self.session = requests.Session()
+        self.cookies = None
         self.login()
 
     def login(self):
-        response = self.session.post(
+        response = requests.post(
             f"{self.host}{k3LoginAPI}",
             json=k3LoginReq
         )
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail="登录失败")
-        # self.cookies = response.cookies
+        self.cookies = response.cookies
 
 
 class K3PostService:
     def __init__(self,config:Any,cloud_service: K3CloudService):
         self.config = config
         self.cloud_service = cloud_service
+        self.response = None
 
-    def post_response(self, api: str, req: Any):
-        post_req = req
-        if post_req == k3RevenueCostReportDayReq:
-            org_list = json.dumps(self.config.F_BHR_OrgIds)
-            post_req = post_req.format(
-                field_keys_str=self.config.FieldKeys,
-                start_datetime=self.config.F_BHR_BEGINDATE,
-                end_datetime=self.config.F_BHR_ENDDATE,
-                org_dict_list=org_list,
-                customer_group_code=self.config.F_BHR_KHFZ
-            ).replace("\'", '\"')
-        elif post_req == k3VoucherDayReq:
-            org_list = [item.model_dump() for item in self.config.FilterString]
-            post_req = post_req.format(
-                filter_dict_list=org_list,
-                field_keys_str=self.config.FieldKeys
-            ).replace("\'", '\"')
-        elif post_req == k3SupplierDayReq:
-            post_req = post_req.format(
-                field_keys_str=self.config.FieldKeys,
-                filter_str=self.config.FilterString
-            )
-        elif post_req == k3BalanceAssetsDayReq:
-            book_list = json.dumps(self.config.F_BHR_books)
-            accounts_list = json.dumps(self.config.F_BHR_accounts)
-            post_req = post_req.format(
-                field_keys_str=self.config.FieldKeys,
-                books_dict_list=book_list,
-                year=self.config.F_BHR_Year,
-                end_period=self.config.F_BHR_EndPeriod,
-                start_period=self.config.F_BHR_Startperiod,
-                accounts_dict_list=accounts_list
-            ).replace("\'", '\"')
+    def post_response(self, api: str, req_type: str):
+        """
+
+        :param api:
+        :param req_type:
+        :return:
+        """
+        post_req = None
+
+        if req_type == 'RevenueCostReport':
+            post_req = RevenueCostReportDayReq(
+                self.config.FieldKeys,
+                self.config.F_BHR_BEGINDATE,
+                self.config.F_BHR_ENDDATE,
+                self.config.F_BHR_OrgIds,
+                self.config.F_BHR_KHFZ
+            ).req_body
+        elif req_type == 'Voucher':
+            post_req = VoucherReq(
+                self.config.FieldKeys,
+                self.config.FilterString
+            ).req_body
+        elif req_type == 'Supplier':
+            post_req = SupplierReq(
+                self.config.FieldKeys,
+                self.config.FilterString
+            ).req_body
+        elif req_type == 'BalanceAssets':
+            post_req = BalanceAssetsReq(
+                self.config.FieldKeys,
+                self.config.F_BHR_books,
+                self.config.F_BHR_Year,
+                self.config.F_BHR_EndPeriod,
+                self.config.F_BHR_Startperiod,
+                self.config.F_BHR_accounts
+            ).req_body
         else:
             return print(f"请求体未收录，请再次核验请求体格式")
         try:
-            post_req = json.loads(post_req)
-        except json.JSONDecodeError as e:
-            raise HTTPException(status_code=400, detail=f"格式化请求参数失败: {e}")
-        response = self.cloud_service.session.post(
-            f"{K3HOST}{api}",
-            json=post_req
-        )
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail="请求失败")
-        return response
+            self.response = requests.post(
+                f"{K3HOST}{api}",
+                json=post_req,
+                cookies=self.cloud_service.cookies
+            )
+            if self.response.status_code != 200:
+                raise HTTPException(status_code=self.response.status_code, detail="请求失败")
+        except HTTPException as e:
+            if "认证失败" in str(e):
+                # 重新登录并更新 Cookies
+                self.cloud_service.login()
+                self.response = requests.post(
+                    f"{K3HOST}{api}",
+                    json=post_req,
+                    cookies=self.cloud_service.cookies
+                )
+        return self.response
+
+
+def generate_date_slices(start_date: datetime, end_date: datetime, params: dict, start_date_field: str, end_date_field: str, step: timedelta = timedelta(days=1)) -> List[dict]:
+    """
+    生成分片日期请求体的通用方法
+    :param start_date: 开始日期
+    :param end_date: 结束日期
+    :param params: 基础请求参数模板
+    :param start_date_field: 开始日期参数字段名
+    :param end_date_field: 结束日期参数字段名
+    :param step: 时间分片步长（默认1天）
+    :return: 分片后的请求体列表
+    """
+    # 计算总步数
+    total_days = (end_date - start_date).days + 1
+    count_steps = total_days // step.days
+    remainder = total_days % step.days
+    if remainder > 0:
+        count_steps += 1
+
+    request_bodies = []
+    for i in range(count_steps):
+        current_start = start_date + i * step
+        current_end = min(current_start + step - timedelta(days=1), end_date)
+
+        # 深拷贝参数模板
+        request_body = copy.deepcopy(params)
+        request_body[start_date_field] = current_start.strftime("%Y-%m-%d %H:%M:%S")
+        request_body[end_date_field] = current_end.strftime("%Y-%m-%d %H:%M:%S")
+
+        request_bodies.append(request_body)
+
+    return request_bodies
+
 
 class K3DataService:
     def __init__(self, cloud_service: K3CloudService):
         self.cloud_service = cloud_service
         self.response = None
+
+    def _call_k3_service(self, params, config_class, api_endpoint, report_type, response_model, data_path):
+        """
+        通用K3服务调用方法
+        :param params:
+        :param config_class:
+        :param api_endpoint:
+        :param report_type:
+        :param response_model:
+        :param data_path:
+        """
+        try:
+            # 参数验证和配置创建
+            config = config_class.model_validate(params)
+            k3_post = K3PostService(config, self.cloud_service)
+            # 发送请求
+            self.response = k3_post.post_response(api_endpoint, report_type)
+            # 处理响应数据
+            response_data = self.response.json()
+            # 处理列表类型的响应数据
+            if isinstance(response_data, list):
+                response_data = {"data": response_data}
+            # 解析响应模型
+            response = response_model(**response_data)
+            # 通过数据路径获取目标数据
+            data = response
+            for key in data_path:
+                data = getattr(data, key)
+
+            # 获取对应的数据写入器
+            inserter_class = INSERTER_MAPPING.get(report_type)
+            if not inserter_class:
+                raise ValueError(f"未配置{report_type}类型的数据写入处理器")
+            # 写入数据到Starrocks
+            with inserter_class(data) as inserter:
+                result = inserter.process_data()
+
+            return result['inserted'] + result['updated']
+
+        except ValidationError as e:
+            raise ValidationError(f"配置验证失败: {str(e)}")
+        except HTTPException as e:
+            raise HTTPException(status_code=500,detail=f"Internal server error: {str(e)}")
+
 
     def fetch_revenue_data(self, request: DataRequest):
         """
@@ -105,42 +199,25 @@ class K3DataService:
                 "F_BHR_OrgIds": data.get("org_code"),
                 "F_BHR_KHFZ": data.get("customer_group")
             }
-            step = timedelta(days=1)
-            start_date = datetime.strptime(params["F_BHR_BEGINDATE"], "%Y-%m-%d %H:%M:%S")
-            end_date = datetime.strptime(params["F_BHR_ENDDATE"], "%Y-%m-%d %H:%M:%S")
-            count_steps = (end_date - start_date + timedelta(days=1)) // step
-            if (end_date - start_date + timedelta(days=1)) % step > timedelta(days=0):
-                count_steps += 1
-            request_bodies = []
-            for i in range(count_steps):
-                # 当前时间窗口的开始日期
-
-                current_start_date = start_date + i * step
-
-
-                # 当前时间窗口的结束日期
-                current_end_date = min(current_start_date + step - timedelta(days=1), end_date)
-
-                # 深拷贝初始请求体
-                request_body = copy.deepcopy(params)
-                request_body["F_BHR_BEGINDATE"] = current_start_date.strftime("%Y-%m-%d %H:%M:%S")
-                request_body["F_BHR_ENDDATE"] = current_end_date.strftime("%Y-%m-%d %H:%M:%S")
-
-                request_bodies.append(request_body)
-
+            # 数据合法性校验过程
+            start_date,end_date = validate_date_range(validate_date(params["F_BHR_BEGINDATE"]),validate_date(params["F_BHR_ENDDATE"]))
+            # 生成时间切片后的请求体列表
+            request_bodies = generate_date_slices(start_date,end_date,params,"F_BHR_BEGINDATE","F_BHR_ENDDATE",timedelta(days=1))
+            results = []
             for request_body in request_bodies:
                 # 请求数据
                 try:
-                    config = K3RevenueCostConfig.model_validate(request_body)
-                    K3Post = K3PostService(config,self.cloud_service)
-                    self.response = K3Post.post_response(K3GetSysReportDataAPI,k3RevenueCostReportDayReq)
-                    response = RevenueCostApiResponse(**self.response.json())
-                    row_count = len(response.Result.Rows)
-                    print(f"返回数据的行数: {row_count}")
-                    revenue_cost = InsertToStarrocks(response.Result.Rows)
-                    revenue_cost.revenue_cost_service()
-                except HTTPException as e:
-                    raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+                    row_count = self._call_k3_service(
+                        params=request_body,
+                        config_class=K3RevenueCostConfig,
+                        api_endpoint=K3GetSysReportDataAPI,
+                        report_type='RevenueCostReport',
+                        response_model=RevenueCostApiResponse,
+                        data_path=('Result', 'Rows') # 对应response.Result.Rows
+                    )
+                    results.append(row_count)
+                except Exception as e:
+                    raise Exception(f"Internal server error: {str(e)}")
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
         message = {
@@ -156,26 +233,25 @@ class K3DataService:
         """
         try:
             data = request.data
+            # 数据合法性校验过程
+            data['filter'] = validate_filter(data.get("filter"))
             params = {
                 "FieldKeys": "FVOUCHERID,FEntity_FEntryID,FDate,FVOUCHERGROUPNO,FACCOUNTID,FYEAR,FPERIOD,FEXPLANATION,FACCOUNTID.ffullname,FCURRENCYID.fname,FAMOUNTFOR,FDEBIT,FCREDIT,FAccountBookID.fname,FSystemID.fname,FSourceBillKey.fname",
                 "FilterString": data.get("filter")
             }
-            config = K3VoucherConfig.model_validate(params)
-            K3Post = K3PostService(config,self.cloud_service)
-            self.response = K3Post.post_response(k3BillQueryAPI,k3VoucherDayReq)
-            response_data = self.response.json()
-            if isinstance(response_data, list):
-                # 将列表包装成字典
-                response_data = {"data": response_data}
-            response = VoucherResponse(**response_data)
-            row_count = len(response.data)
-            print(f"返回数据的行数: {row_count}")
-            voucher = InsertToStarrocks(response.data)
-            voucher.voucher_service()
+            row_count = self._call_k3_service(
+                params=params,
+                config_class=K3VoucherConfig,
+                api_endpoint=k3BillQueryAPI,
+                report_type='Voucher',
+                response_model=VoucherResponse,
+                data_path=('data',)
+            )
+
         except HTTPException as e:
             raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
         message = {
-            "message": "执行数据拉取任务成功"
+            "message": f"成功插入{row_count}条凭证数据到凭证查询表中"
         }
         return message
 
@@ -187,6 +263,9 @@ class K3DataService:
         """
         try:
             data = request.data
+            # 数据合法性校验
+            data["start_period"],data["end_period"] = validate_period_range(validate_period(data.get("start_period")),validate_period(data.get("end_period")))
+            data["year"] = validate_year(data["year"])
             params = {
                 "FieldKeys":"F_BHR_ACCOUNTBOOK,F_BHR_ORG,F_BHR_PERIOD,FIDENTITYID,F_BHR_ACCOUNTCURRENCY,F_BHR_AccountName,F_BHR_FULLNAME,F_BHR_FLEXNO,F_BHR_flexname,F_BHR_currency,F_BHR_FENDBALANCERMB,F_BHR_FENDBALANCERMB1,F_BHR_FENDBALANCEUSD,F_BHR_FENDBALANCEUSD1",
                 "F_BHR_books": data.get("books"),
@@ -195,19 +274,19 @@ class K3DataService:
                 "F_BHR_Startperiod": data.get("start_period"),
                 "F_BHR_accounts": data.get("accounts")
             }
-            config = K3BalanceAssetsConfig.model_validate(params)
-            K3Post = K3PostService(config,self.cloud_service)
-            self.response = K3Post.post_response(K3GetSysReportDataAPI,k3BalanceAssetsDayReq)
-            print(self.response.json())
-            response = BalanceAssetsApiResponse(**self.response.json())
-            row_count = len(response.Result.Rows)
-            print(f"返回数据的行数: {row_count}")
-            balance_assets = InsertToStarrocks(response.Result.Rows)
-            balance_assets.balance_assets_service()
+            row_count = self._call_k3_service(
+                params=params,
+                config_class=K3BalanceAssetsConfig,
+                api_endpoint=K3GetSysReportDataAPI,
+                report_type='BalanceAssets',
+                response_model=BalanceAssetsApiResponse,
+                data_path=('Result', 'Rows')
+            )
+
         except HTTPException as e:
             raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
         message = {
-            "message": "执行数据拉取任务成功"
+            "message": f"成功插入{row_count}条数据到多账簿科目余额表（资产负债类）中"
         }
         return message
 
@@ -223,22 +302,18 @@ class K3DataService:
                 "FieldKeys":"FSUPPLIERID,FNumber,FUseOrgId,FUseOrgId.fname,FName,FShortName,FGroup.fname,F_CK_FGroup.fname,FAuditDate,FDocumentStatus",
                 "FilterString": data.get("filter")
             }
-            config = K3SupplierConfig.model_validate(params)
-            K3Post = K3PostService(config,self.cloud_service)
-            self.response = K3Post.post_response(k3BillQueryAPI,k3SupplierDayReq)
-            response_data = self.response.json()
-            if isinstance(response_data, list):
-                # 将列表包装成字典
-                response_data = {"data": response_data}
-            print(self.response.json())
-            response = SupplierResponse(**response_data)
-            row_count = len(response.data)
-            print(f"返回数据的行数: {row_count}")
-            balance_assets = InsertToStarrocks(response.data)
-            balance_assets.supplier_service()
+            row_count = self._call_k3_service(
+                params=params,
+                config_class=K3SupplierConfig,
+                api_endpoint=k3BillQueryAPI,
+                report_type='Supplier',
+                response_model=SupplierResponse,
+                data_path=('data',)
+            )
+
         except HTTPException as e:
             raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
         message = {
-            "message": "执行数据拉取任务成功"
+            "message": f"成功插入{row_count}条供应商数据到供应商表中"
         }
         return message

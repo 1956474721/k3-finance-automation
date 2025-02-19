@@ -39,21 +39,21 @@ class VoucherItem(BaseModel):
 class VoucherResponse(BaseModel):
     data: List[VoucherItem]
 
-class SupplierItem(BaseModel):
-    FSUPPLIERID: int
-    FNumber: str
-    FUSEORGID: int
-    FUseOrgIdName: str = Field(None, alias="FUseOrgId.fname")
-    FName: str
-    FShortName: str
-    FGroupName: str = Field(None, alias="FGroup.fname")
-    FCKFGroupName: Optional[str] = None
-    FAuditDate: str
-    FDocumentStatus: str
+# class SupplierItem(BaseModel):
+#     FSUPPLIERID: int
+#     FNumber: str
+#     FUSEORGID: int
+#     FUseOrgIdName: str = Field(None, alias="FUseOrgId.fname")
+#     FName: str
+#     FShortName: str
+#     FGroupName: str = Field(None, alias="FGroup.fname")
+#     FCKFGroupName: Optional[str] = None
+#     FAuditDate: str
+#     FDocumentStatus: str
 
 # 供应商列表的Response数据结构定义
 class SupplierResponse(BaseModel):
-    data : list[Dict[str,SupplierItem]]
+    data : list[Dict[str,Any]]
 
 class ResponseMessage(BaseModel):
     message: str

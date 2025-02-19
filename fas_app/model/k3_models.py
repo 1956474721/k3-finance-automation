@@ -79,7 +79,7 @@ class BalanceAssetsK3(Base):
 class SupplierK3(Base):
     __tablename__ = 'fin_k3_supplier'
 
-    f_id = Column(BigInteger, primary_key=True, autoincrement=True)
+    f_id = Column(BigInteger, primary_key=True)
     f_number = Column(String(255))
     f_used_org_id = Column(BigInteger)
     f_used_org_name = Column(String(255))
@@ -87,7 +87,7 @@ class SupplierK3(Base):
     f_short_name = Column(String(255))
     f_first_group = Column(String(255))
     f_second_group = Column(String(255))
-    f_audit_date = Column(String(255))
-    f_documnet_status = Column(String(255))
+    f_audit_date = Column(DateTime)
+    f_document_status = Column(String(255))
     create_time = Column(DateTime)
     update_time = Column(DateTime)
