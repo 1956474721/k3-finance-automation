@@ -1,21 +1,10 @@
 import os
-from fastapi import FastAPI
-from pydantic import BaseModel
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel
-import requests
-import httpx
-import json
 from typing import Any, Dict
 # Load environment variables from .env file
 
-from fastapi import FastAPI, HTTPException, Depends, Query
+from fastapi import FastAPI
 from pydantic import BaseModel
-import requests
-import copy
-from sqlalchemy.orm import Session
-from datetime import datetime, timedelta
 from fas_app.controller import k3_controller
 
 load_dotenv()

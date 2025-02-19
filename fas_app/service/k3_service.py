@@ -1,17 +1,18 @@
 import copy
+# todo 不需要用到到的模块删除,不要留着
 import json
 import time
 
 import requests
 from fastapi import HTTPException
 
+# todo 禁止用*,要非常明确导入的模块是什么
 from fas_app.config.settings import *
 from fas_app.config.req_body import *
-from typing import Type, Generic, TypeVar
 from fas_app.schema.request import *
 from fas_app.schema.response import *
 from fas_app.service.database_service import *
-from datetime import datetime, timedelta
+from datetime import timedelta
 from fas_app.utils.data_validation import *
 
 INSERTER_MAPPING = {
@@ -21,6 +22,8 @@ INSERTER_MAPPING = {
     'BalanceAssets': BalanceAssetsInserter
 }
 
+
+# todo login会导致重复登录
 class K3CloudService:
     def __init__(self):
         self.host = K3HOST
@@ -38,7 +41,7 @@ class K3CloudService:
 
 
 class K3PostService:
-    def __init__(self,config:Any,cloud_service: K3CloudService):
+    def __init__(self, config: Any, cloud_service: K3CloudService):
         self.config = config
         self.cloud_service = cloud_service
         self.response = None
@@ -101,7 +104,8 @@ class K3PostService:
         return self.response
 
 
-def generate_date_slices(start_date: datetime, end_date: datetime, params: dict, start_date_field: str, end_date_field: str, step: timedelta = timedelta(days=1)) -> List[dict]:
+def generate_date_slices(start_date: datetime, end_date: datetime, params: dict, start_date_field: str,
+                         end_date_field: str, step: timedelta = timedelta(days=1)) -> List[dict]:
     """
     生成分片日期请求体的通用方法
     :param start_date: 开始日期
@@ -180,9 +184,9 @@ class K3DataService:
         except ValidationError as e:
             raise ValidationError(f"配置验证失败: {str(e)}")
         except HTTPException as e:
-            raise HTTPException(status_code=500,detail=f"Internal server error: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
-
+    # todo 这里可以考虑用异步,但是考虑到如果调用的频率不高,可以暂时不使用异步
     def fetch_revenue_data(self, request: DataRequest):
         """
         收入成本表数据拉取到数仓业务实现逻辑
@@ -200,9 +204,11 @@ class K3DataService:
                 "F_BHR_KHFZ": data.get("customer_group")
             }
             # 数据合法性校验过程
-            start_date,end_date = validate_date_range(validate_date(params["F_BHR_BEGINDATE"]),validate_date(params["F_BHR_ENDDATE"]))
+            start_date, end_date = validate_date_range(validate_date(params["F_BHR_BEGINDATE"]),
+                                                       validate_date(params["F_BHR_ENDDATE"]))
             # 生成时间切片后的请求体列表
-            request_bodies = generate_date_slices(start_date,end_date,params,"F_BHR_BEGINDATE","F_BHR_ENDDATE",timedelta(days=1))
+            request_bodies = generate_date_slices(start_date, end_date, params, "F_BHR_BEGINDATE", "F_BHR_ENDDATE",
+                                                  timedelta(days=1))
             results = []
             for request_body in request_bodies:
                 # 请求数据
@@ -213,7 +219,7 @@ class K3DataService:
                         api_endpoint=K3GetSysReportDataAPI,
                         report_type='RevenueCostReport',
                         response_model=RevenueCostApiResponse,
-                        data_path=('Result', 'Rows') # 对应response.Result.Rows
+                        data_path=('Result', 'Rows')  # 对应response.Result.Rows
                     )
                     results.append(row_count)
                 except Exception as e:
@@ -225,7 +231,7 @@ class K3DataService:
         }
         return message
 
-    def fetch_voucher_data(self,request: DataRequest):
+    def fetch_voucher_data(self, request: DataRequest):
         """
         凭证查询
         :param request:
@@ -264,10 +270,11 @@ class K3DataService:
         try:
             data = request.data
             # 数据合法性校验
-            data["start_period"],data["end_period"] = validate_period_range(validate_period(data.get("start_period")),validate_period(data.get("end_period")))
+            data["start_period"], data["end_period"] = validate_period_range(validate_period(data.get("start_period")),
+                                                                             validate_period(data.get("end_period")))
             data["year"] = validate_year(data["year"])
             params = {
-                "FieldKeys":"F_BHR_ACCOUNTBOOK,F_BHR_ORG,F_BHR_PERIOD,FIDENTITYID,F_BHR_ACCOUNTCURRENCY,F_BHR_AccountName,F_BHR_FULLNAME,F_BHR_FLEXNO,F_BHR_flexname,F_BHR_currency,F_BHR_FENDBALANCERMB,F_BHR_FENDBALANCERMB1,F_BHR_FENDBALANCEUSD,F_BHR_FENDBALANCEUSD1",
+                "FieldKeys": "F_BHR_ACCOUNTBOOK,F_BHR_ORG,F_BHR_PERIOD,FIDENTITYID,F_BHR_ACCOUNTCURRENCY,F_BHR_AccountName,F_BHR_FULLNAME,F_BHR_FLEXNO,F_BHR_flexname,F_BHR_currency,F_BHR_FENDBALANCERMB,F_BHR_FENDBALANCERMB1,F_BHR_FENDBALANCEUSD,F_BHR_FENDBALANCEUSD1",
                 "F_BHR_books": data.get("books"),
                 "F_BHR_Year": data.get("year"),
                 "F_BHR_EndPeriod": data.get("end_period"),
@@ -299,7 +306,7 @@ class K3DataService:
         try:
             data = request.data
             params = {
-                "FieldKeys":"FSUPPLIERID,FNumber,FUseOrgId,FUseOrgId.fname,FName,FShortName,FGroup.fname,F_CK_FGroup.fname,FAuditDate,FDocumentStatus",
+                "FieldKeys": "FSUPPLIERID,FNumber,FUseOrgId,FUseOrgId.fname,FName,FShortName,FGroup.fname,F_CK_FGroup.fname,FAuditDate,FDocumentStatus",
                 "FilterString": data.get("filter")
             }
             row_count = self._call_k3_service(

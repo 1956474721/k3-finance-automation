@@ -1,6 +1,7 @@
-from pydantic import BaseModel,Field
+from pydantic import BaseModel, Field
 from typing import Any, List, Dict, Optional
 from decimal import Decimal
+
 
 # 收入成本表和多账簿的Response数据结构定义
 class RevenueCostResult(BaseModel):
@@ -8,9 +9,11 @@ class RevenueCostResult(BaseModel):
     RowCount: int
     Rows: List[List[str]]
 
+
 # 收入成本表的Response数据结构定义
 class RevenueCostApiResponse(BaseModel):
     Result: RevenueCostResult
+
 
 # 多账簿科目余额表(资产负债)的Response数据结构定义
 class BalanceAssetsApiResponse(BaseModel):
@@ -35,9 +38,11 @@ class VoucherItem(BaseModel):
     FSystemID_fname: str = Field(None, alias="FSystemID.fname")
     FSourceBillKey_fname: str = Field(None, alias="FSourceBillKey.fname")
 
+
 # 凭证查询表的Response数据结构定义
 class VoucherResponse(BaseModel):
     data: List[VoucherItem]
+
 
 # class SupplierItem(BaseModel):
 #     FSUPPLIERID: int
@@ -53,10 +58,12 @@ class VoucherResponse(BaseModel):
 
 # 供应商列表的Response数据结构定义
 class SupplierResponse(BaseModel):
-    data : list[Dict[str,Any]]
+    data: list[Dict[str, Any]]
+
 
 class ResponseMessage(BaseModel):
     message: str
+
 
 # 请求体数据结构定义
 class DataRequest(BaseModel):

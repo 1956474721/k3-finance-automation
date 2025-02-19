@@ -5,10 +5,10 @@ DATABASE_URL = os.getenv('DATABASE_URL')
 
 # K3登录
 k3LoginReq = {
-    "USERNAME":os.getenv("k3_login_USERNAME"),
-    "PASSWORD":os.getenv("k3_login_PASSWORD"),
-    "acctid":os.getenv("k3_login_acctid"),
-    "lcid":int(os.getenv("k3_login_lcid"))
+    "USERNAME": os.getenv("k3_login_USERNAME"),
+    "PASSWORD": os.getenv("k3_login_PASSWORD"),
+    "acctid": os.getenv("k3_login_acctid"),
+    "lcid": int(os.getenv("k3_login_lcid"))
 }
 
 # K3域名

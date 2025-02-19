@@ -3,7 +3,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 
-def validate_date(date:str,format_str: str = "%Y-%m-%d %H:%M:%S")->datetime:
+def validate_date(date: str, format_str: str = "%Y-%m-%d %H:%M:%S") -> datetime:
     """
     判断单个日期的合法性
     :param date:日期，一般为str类型
@@ -11,8 +11,8 @@ def validate_date(date:str,format_str: str = "%Y-%m-%d %H:%M:%S")->datetime:
     :return:
     """
     try:
-        val_date = datetime.strptime(date,format_str)
-        min_date = datetime(2012,1,1)
+        val_date = datetime.strptime(date, format_str)
+        min_date = datetime(2012, 1, 1)
         current_date = datetime.now()
         if val_date < min_date:
             raise ValueError(f"日期不能早于 {min_date.strftime('%Y-%m-%d')}")
@@ -22,18 +22,19 @@ def validate_date(date:str,format_str: str = "%Y-%m-%d %H:%M:%S")->datetime:
         raise HTTPException(
             status_code=400,
             detail={
-                "error":"日期合法性校验失败",
-                "message":str(e),
-                "required_format":format_str,
-                "date_constraints":{
-                    "min_date":"2000-01-01",
-                    "max_date":f"{datetime.now().strftime('%Y-%m-%d')}",
+                "error": "日期合法性校验失败",
+                "message": str(e),
+                "required_format": format_str,
+                "date_constraints": {
+                    "min_date": "2000-01-01",
+                    "max_date": f"{datetime.now().strftime('%Y-%m-%d')}",
                 }
             }
         )
     return val_date
 
-def validate_date_range(start:datetime,end:datetime)->tuple[datetime,datetime]:
+
+def validate_date_range(start: datetime, end: datetime) -> tuple[datetime, datetime]:
     """
     校验输入的日期范围是否合法
     :param start:
@@ -49,18 +50,19 @@ def validate_date_range(start:datetime,end:datetime)->tuple[datetime,datetime]:
             detail={
                 "error": "日期合法性校验失败",
                 "message": str(e)
-                }
+            }
         )
-    return start,end
+    return start, end
 
-def validate_period(period:str)->str:
+
+def validate_period(period: str) -> str:
     """
     period字段合法性校验
     :param period:
     :return:
     """
     try:
-        if (1>int(period)) or (int(period)>13):
+        if (1 > int(period)) or (int(period) > 13):
             raise ValueError(f"期间输入不合理，应在1~13之间")
     except ValueError as e:
         raise HTTPException(
@@ -72,7 +74,8 @@ def validate_period(period:str)->str:
         )
     return period
 
-def validate_period_range(start_period:str|int,end_period:str|int)->tuple[str,str]:
+
+def validate_period_range(start_period: str | int, end_period: str | int) -> tuple[str, str]:
     """
     开始期间和结束期间 合法性校验
     :param start_period:
@@ -90,9 +93,10 @@ def validate_period_range(start_period:str|int,end_period:str|int)->tuple[str,st
                 "message": str(e)
             }
         )
-    return start_period,end_period
+    return start_period, end_period
 
-def validate_year(year:int)->int:
+
+def validate_year(year: int) -> int:
     """
     年份字段合法性校验
     :param year:
@@ -113,7 +117,8 @@ def validate_year(year:int)->int:
         )
     return year
 
-def validate_filter(filter_list:list)->list:
+
+def validate_filter(filter_list: list) -> list:
     """
     凭证查询输入查询条件合法性检验
     :param filter_list:

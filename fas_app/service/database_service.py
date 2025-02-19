@@ -1,6 +1,6 @@
 from datetime import datetime
 from abc import ABC, abstractmethod
-from typing import Any,Type,List,Set,Tuple,Dict
+from typing import Any, Type, List, Set, Tuple, Dict
 
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
@@ -11,7 +11,6 @@ from fas_app.dao.databases import SessionLocal
 from fas_app.model.k3_models import *
 
 from fas_app.utils.parse_datetime import *
-
 
 
 class BaseDBInserter(ABC):
@@ -40,7 +39,6 @@ class BaseDBInserter(ABC):
         """获取已存在的主键集合"""
         query = self.db.query(*[getattr(self.model, pk) for pk in self.primary_keys])
         return {tuple(row) for row in query.all()}
-
 
     def process_data(self, batch_size: int = 1000) -> Dict[str, int]:
         """通用数据处理流程"""
@@ -115,6 +113,7 @@ class BaseDBInserter(ABC):
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.db.close()
 
+
 class RevenueCostInserter(BaseDBInserter):
     def get_model(self) -> Type:
         return RevenueCostK3
@@ -124,34 +123,35 @@ class RevenueCostInserter(BaseDBInserter):
 
     def convert_row(self, row: Any) -> Dict:
         # 统一数据转换逻辑
-        return {'f_bill_no':row[0],
-              'f_detail_no':row[1],
-              'f_sku':row[2],
-              'f_date':datetime.strptime(row[3], "%Y-%m-%d"),
-              'f_bill_type':row[4],
-              'f_period':int(row[5]) if row[5] != '' else 0,
-              'f_quarter':int(row[6]) if row[6] != '' else 0,
-              'f_customer_name':row[7],
-              'f_currency_name':row[8],
-              'f_sale_org':row[9],
-              'f_salesperson':row[10],
-              'f_product_name':row[11],
-              'f_product_description':row[12],
-              'f_price_unit':row[13],
-              'f_price_quantity':int(row[14]) if row[14] != '' else 0,
-              'f_sku_category':row[15],
-              'f_plat_order_no':row[16],
-              'f_book_currency_name':row[17],
-              'f_ori_tax_revenue':float(row[18]) if row[18] != '' else 0.0,
-              'f_ori_revenue':float(row[19]) if row[19] != '' else 0.0,
-              'f_book_revenue':float(row[20]) if row[20] != '' else 0.0,
-              'f_ori_tax':float(row[21]) if row[21] != '' else 0.0,
-              'f_to_cny_rate':float(row[22]) if row[22] != '' else 0.0,
-              'f_cny_revenue':float(row[23]) if row[23] != '' else 0.0,
-              'f_cny_cost':float(row[24]) if row[24] != '' else 0.0,
-              'create_time': datetime.now(),
-              'update_time': datetime.now()
-        }
+        return {'f_bill_no': row[0],
+                'f_detail_no': row[1],
+                'f_sku': row[2],
+                'f_date': datetime.strptime(row[3], "%Y-%m-%d"),
+                'f_bill_type': row[4],
+                'f_period': int(row[5]) if row[5] != '' else 0,
+                'f_quarter': int(row[6]) if row[6] != '' else 0,
+                'f_customer_name': row[7],
+                'f_currency_name': row[8],
+                'f_sale_org': row[9],
+                'f_salesperson': row[10],
+                'f_product_name': row[11],
+                'f_product_description': row[12],
+                'f_price_unit': row[13],
+                'f_price_quantity': int(row[14]) if row[14] != '' else 0,
+                'f_sku_category': row[15],
+                'f_plat_order_no': row[16],
+                'f_book_currency_name': row[17],
+                'f_ori_tax_revenue': float(row[18]) if row[18] != '' else 0.0,
+                'f_ori_revenue': float(row[19]) if row[19] != '' else 0.0,
+                'f_book_revenue': float(row[20]) if row[20] != '' else 0.0,
+                'f_ori_tax': float(row[21]) if row[21] != '' else 0.0,
+                'f_to_cny_rate': float(row[22]) if row[22] != '' else 0.0,
+                'f_cny_revenue': float(row[23]) if row[23] != '' else 0.0,
+                'f_cny_cost': float(row[24]) if row[24] != '' else 0.0,
+                'create_time': datetime.now(),
+                'update_time': datetime.now()
+                }
+
 
 class VoucherInserter(BaseDBInserter):
 
@@ -163,52 +163,54 @@ class VoucherInserter(BaseDBInserter):
 
     def convert_row(self, row: Any) -> Dict:
         # 统一数据转换逻辑
-        return {"f_id" : row.FVOUCHERID,
-                "f_entry_id":row.FEntryID,
-                "f_date" : row.FDate,
-                "f_voucher_group_no":row.FVOUCHERGROUPNO,
-                "f_account_id":row.FACCOUNTID,
-                "f_year" : row.FYEAR,
-                "f_period" : row.FPERIOD,
-                'f_explanation' : row.FEXPLANATION,
-                'f_account_name' : row.FACCOUNTID_ffullname,
-                'f_currency' : row.FCURRENCYID_fname,
-                'f_amount' : row.FAMOUNTFOR,
-                'f_debit' : row.FDEBIT,
-                'f_credit' : row.FCREDIT,
-                'f_account_book' : row.FAccountBookID_fname,
-                'f_bill_source' : row.FSystemID_fname,
-                'f_from_system' : row.FSourceBillKey_fname,
+        return {"f_id": row.FVOUCHERID,
+                "f_entry_id": row.FEntryID,
+                "f_date": row.FDate,
+                "f_voucher_group_no": row.FVOUCHERGROUPNO,
+                "f_account_id": row.FACCOUNTID,
+                "f_year": row.FYEAR,
+                "f_period": row.FPERIOD,
+                'f_explanation': row.FEXPLANATION,
+                'f_account_name': row.FACCOUNTID_ffullname,
+                'f_currency': row.FCURRENCYID_fname,
+                'f_amount': row.FAMOUNTFOR,
+                'f_debit': row.FDEBIT,
+                'f_credit': row.FCREDIT,
+                'f_account_book': row.FAccountBookID_fname,
+                'f_bill_source': row.FSystemID_fname,
+                'f_from_system': row.FSourceBillKey_fname,
                 'create_time': datetime.now(),
                 'update_time': datetime.now()
-        }
+                }
+
 
 class BalanceAssetsInserter(BaseDBInserter):
     def get_model(self) -> Type:
         return BalanceAssetsK3
 
     def get_primary_keys(self) -> List[str]:
-        return ['f_account_book', 'f_org', 'f_period','f_entry_id']
+        return ['f_account_book', 'f_org', 'f_period', 'f_entry_id']
 
     def convert_row(self, row: Any) -> Dict:
         # 统一数据转换逻辑
-        return {"f_account_book" : row[0],
-                "f_org" : row[1],
-                "f_period" : row[2],
-                "f_entry_id" : int(row[3]),
-                "f_account_currency" : row[4],
-                "f_account_name" : row[5],
-                "f_account_fullname" : row[6],
-                "f_flex_no" : int(row[7]) if row[7] != '' else 0,
-                "f_flex_name" : row[8],
-                "f_currency" : row[9],
-                "f_end_balance_rmb" : float(row[10]) if row[10] != '' else 0.0,
-                "f_end_balance_rmb1" : float(row[11]) if row[11] != '' else 0.0,
-                "f_end_balance_usd" : float(row[12]) if row[12] != '' else 0.0,
-                "f_end_balance_usd1" : float(row[13]) if row[13] != '' else 0.0,
+        return {"f_account_book": row[0],
+                "f_org": row[1],
+                "f_period": row[2],
+                "f_entry_id": int(row[3]),
+                "f_account_currency": row[4],
+                "f_account_name": row[5],
+                "f_account_fullname": row[6],
+                "f_flex_no": int(row[7]) if row[7] != '' else 0,
+                "f_flex_name": row[8],
+                "f_currency": row[9],
+                "f_end_balance_rmb": float(row[10]) if row[10] != '' else 0.0,
+                "f_end_balance_rmb1": float(row[11]) if row[11] != '' else 0.0,
+                "f_end_balance_usd": float(row[12]) if row[12] != '' else 0.0,
+                "f_end_balance_usd1": float(row[13]) if row[13] != '' else 0.0,
                 'create_time': datetime.now(),
                 'update_time': datetime.now()
-        }
+                }
+
 
 class SupplierInserter(BaseDBInserter):
     def get_model(self) -> Type:
@@ -219,19 +221,19 @@ class SupplierInserter(BaseDBInserter):
 
     def convert_row(self, row: Any) -> Dict:
         # 统一数据转换逻辑
-        return {'f_id':row['FSUPPLIERID'],
-                'f_number':row['FNumber'],
-                'f_used_org_id' : row['FUseOrgId'],
-                'f_used_org_name' : row['FUseOrgId.fname'],
-                'f_name' : row['FName'],
-                'f_short_name' : row['FShortName'],
-                'f_first_group' : row['FGroup.fname'],
-                'f_second_group' : str(row['F.CK.FGroup.fname']) if row['F.CK.FGroup.fname'] else None,
-                'f_audit_date' : parse_k3_date(row['FAuditDate']),
-                'f_document_status' : row['FDocumentStatus'],
+        return {'f_id': row['FSUPPLIERID'],
+                'f_number': row['FNumber'],
+                'f_used_org_id': row['FUseOrgId'],
+                'f_used_org_name': row['FUseOrgId.fname'],
+                'f_name': row['FName'],
+                'f_short_name': row['FShortName'],
+                'f_first_group': row['FGroup.fname'],
+                'f_second_group': str(row['F.CK.FGroup.fname']) if row['F.CK.FGroup.fname'] else None,
+                'f_audit_date': parse_k3_date(row['FAuditDate']),
+                'f_document_status': row['FDocumentStatus'],
                 'create_time': datetime.now(),
                 'update_time': datetime.now()
-        }
+                }
 
 # class InsertToStarrocks:
 #     def __init__(self, data: Any):
