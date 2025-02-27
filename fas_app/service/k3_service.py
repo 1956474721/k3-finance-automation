@@ -1,122 +1,27 @@
 import copy
 from typing import Any, List
 
-# todo 不需要用到到的模块删除,不要留着
 
-import requests
 from fastapi import HTTPException
 from pydantic import ValidationError
-
-# todo 禁止用*,要非常明确导入的模块是什么
-from fas_app.config.settings import k3LoginReq,K3HOST,k3LoginAPI,K3GetSysReportDataAPI,k3BillQueryAPI
-from fas_app.config.req_body import RevenueCostReportDayReq,VoucherReq,SupplierReq,BalanceAssetsReq
-from fas_app.schema.request import K3RevenueCostConfig,K3VoucherConfig,K3SupplierConfig,K3BalanceAssetsConfig
-from fas_app.schema.response import RevenueCostApiResponse,VoucherResponse,SupplierResponse,BalanceAssetsApiResponse,DataRequest
-from fas_app.service.database_service import RevenueCostInserter,SupplierInserter,VoucherInserter,BalanceAssetsInserter
 from datetime import timedelta, datetime
+from collections import defaultdict
+
+from fas_app.config.settings import K3GetSysReportDataAPI, k3BillQueryAPI, WRITE_TO_DATABASES
+from fas_app.schema.request import K3RevenueCostConfig,K3VoucherConfig,K3SupplierConfig,K3BalanceAssetsConfig,K3AdjustmentConfig
+from fas_app.schema.response import RevenueCostApiResponse,VoucherResponse,AdjustmentResponse,SupplierResponse,BalanceAssetsApiResponse,DataRequest
+from fas_app.service.database_service import RevenueCostInserter,SupplierInserter,VoucherInserter,BalanceAssetsInserter,AdjustmentInserter
 from fas_app.utils.data_validation import validate_date,validate_date_range,validate_period,validate_period_range,validate_year,validate_filter
-import threading
+from fas_app.service.k3_login_service import K3CloudService
+from fas_app.service.k3_post_service import K3PostService
 
 INSERTER_MAPPING = {
     'RevenueCostReport': RevenueCostInserter,
     'Supplier': SupplierInserter,
     'Voucher': VoucherInserter,
-    'BalanceAssets': BalanceAssetsInserter
+    'BalanceAssets': BalanceAssetsInserter,
+    'Adjustment':AdjustmentInserter
 }
-
-
-# todo login会导致重复登录
-class K3CloudService:
-    _instance = None
-    _lock = threading.Lock()
-
-    def __init__(self):
-        pass
-        # self.host = K3HOST
-        # self.cookies = None
-
-    def __new__(cls):
-        with cls._lock:
-            if cls._instance is None:
-                cls._instance = super().__new__(cls)
-                cls._instance.host = K3HOST
-                cls._instance.cookies = None
-                cls._instance.login()
-        return cls._instance
-
-    def login(self):
-        response = requests.post(
-            f"{self.host}{k3LoginAPI}",
-            json=k3LoginReq
-        )
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail="登录失败")
-        self.cookies = response.cookies
-
-
-class K3PostService:
-    def __init__(self, config: Any, cloud_service: K3CloudService):
-        self.config = config
-        self.cloud_service = cloud_service
-        self.response = None
-
-    def post_response(self, api: str, req_type: str):
-        """
-
-        :param api:
-        :param req_type:
-        :return:
-        """
-        post_req = None
-
-        if req_type == 'RevenueCostReport':
-            post_req = RevenueCostReportDayReq(
-                self.config.FieldKeys,
-                self.config.F_BHR_BEGINDATE,
-                self.config.F_BHR_ENDDATE,
-                self.config.F_BHR_OrgIds,
-                self.config.F_BHR_KHFZ
-            ).req_body
-        elif req_type == 'Voucher':
-            post_req = VoucherReq(
-                self.config.FieldKeys,
-                self.config.FilterString
-            ).req_body
-        elif req_type == 'Supplier':
-            post_req = SupplierReq(
-                self.config.FieldKeys,
-                self.config.FilterString
-            ).req_body
-        elif req_type == 'BalanceAssets':
-            post_req = BalanceAssetsReq(
-                self.config.FieldKeys,
-                self.config.F_BHR_books,
-                self.config.F_BHR_Year,
-                self.config.F_BHR_EndPeriod,
-                self.config.F_BHR_Startperiod,
-                self.config.F_BHR_accounts
-            ).req_body
-        else:
-            return print(f"请求体未收录，请再次核验请求体格式")
-        try:
-            self.response = requests.post(
-                f"{K3HOST}{api}",
-                json=post_req,
-                cookies=self.cloud_service.cookies
-            )
-            if self.response.status_code != 200:
-                raise HTTPException(status_code=self.response.status_code, detail="请求失败")
-        except HTTPException as e:
-            if "认证失败" in str(e):
-                # 重新登录并更新 Cookies
-                self.cloud_service.login()
-                self.response = requests.post(
-                    f"{K3HOST}{api}",
-                    json=post_req,
-                    cookies=self.cloud_service.cookies
-                )
-        return self.response
-
 
 def generate_date_slices(start_date: datetime, end_date: datetime, params: dict, start_date_field: str,
                          end_date_field: str, step: timedelta = timedelta(days=1)) -> List[dict]:
@@ -190,15 +95,24 @@ class K3DataService:
             if not inserter_class:
                 raise ValueError(f"未配置{report_type}类型的数据写入处理器")
             # 写入数据到Starrocks
-            with inserter_class(data) as inserter:
-                result = inserter.process_data()
-
-            return result['inserted'] + result['updated']
+            total = 0
+            detail = {}
+            for db_name in WRITE_TO_DATABASES:
+                try:
+                    with inserter_class(data, db_name) as inserter:
+                        result = inserter.process_data()
+                        total += result['inserted'] + result['updated']
+                        detail[db_name] = total
+                except Exception as e:
+                    raise Exception(f"写入 {db_name} 失败: {str(e)}")
+            return detail
 
         except ValidationError as e:
-            raise ValidationError(f"配置验证失败: {str(e)}")
+            raise HTTPException(status_code=500,detail=f"配置验证失败: {str(e)}")
         except HTTPException as e:
-            raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+            raise HTTPException(status_code=500, detail={
+                "status": 500,
+                "message": f"Internal server error: {str(e)}"})
 
     # todo 这里可以考虑用异步,但是考虑到如果调用的频率不高,可以暂时不使用异步
     def fetch_revenue_data(self, request: DataRequest):
@@ -227,7 +141,7 @@ class K3DataService:
             for request_body in request_bodies:
                 # 请求数据
                 try:
-                    row_count = self._call_k3_service(
+                    detail = self._call_k3_service(
                         params=request_body,
                         config_class=K3RevenueCostConfig,
                         api_endpoint=K3GetSysReportDataAPI,
@@ -235,16 +149,29 @@ class K3DataService:
                         response_model=RevenueCostApiResponse,
                         data_path=('Result', 'Rows')  # 对应response.Result.Rows
                     )
-                    results.append(row_count)
+                    results.append(detail)
                 except Exception as e:
-                    raise Exception(f"Internal server error: {str(e)}")
+                    raise HTTPException(status_code=500, detail={
+                        "status": 500,
+                        "message": f"Internal server error: {str(e)}"})
+            result = defaultdict(int)
+            [(result.update({k: result[k] + v})) for d in results for k, v in d.items()]
+            results =dict(result)
+            messages = []
+            for key, total in results.items():
+                messages.append(f"插入'{key}':{total}条到数据库中")
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
-        message = {
-            "message": f"执行收入成本表数据拉取任务成功,共计写入{sum(results)}条数据",
-            "inserted_count":sum(results)
+            raise HTTPException(status_code=500, detail={
+                "status": 500,
+                "message": f"Internal server error: {str(e)}"})
+        detail = {
+            "status": 200,
+            "message": f"执行收入成本表数据拉取任务成功,{','.join(messages)}",
+            "databases":f"{[key for key in results.keys()]}"
         }
-        return message
+        return {
+            "detail": detail
+        }
 
     def fetch_voucher_data(self, request: DataRequest):
         """
@@ -260,7 +187,7 @@ class K3DataService:
                 "FieldKeys": "FVOUCHERID,FEntity_FEntryID,FDate,FVOUCHERGROUPNO,FACCOUNTID,FYEAR,FPERIOD,FEXPLANATION,FACCOUNTID.ffullname,FCURRENCYID.fname,FAMOUNTFOR,FDEBIT,FCREDIT,FAccountBookID.fname,FSystemID.fname,FSourceBillKey.fname",
                 "FilterString": data.get("filter")
             }
-            row_count = self._call_k3_service(
+            details = self._call_k3_service(
                 params=params,
                 config_class=K3VoucherConfig,
                 api_endpoint=k3BillQueryAPI,
@@ -268,14 +195,21 @@ class K3DataService:
                 response_model=VoucherResponse,
                 data_path=('data',)
             )
-
+            messages = []
+            for key, total in details.items():
+                messages.append(f"插入'{key}':{total}条数据数据库中")
         except HTTPException as e:
-            raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
-        message = {
-            "message": f"成功插入{row_count}条凭证数据到凭证查询表中",
-            "inserted_count":row_count
+            raise HTTPException(status_code=500, detail={
+                "status": 500,
+                "message": f"Internal server error: {str(e)}"})
+        detail = {
+            "status": 200,
+            "message": f"执行凭证查询表数据拉取成功，{','.join(messages)}",
+            "databases":f"{[key for key in details.keys()]}"
         }
-        return message
+        return {
+            "detail": detail
+        }
 
     def fetch_balance_assets_data(self, request: DataRequest):
         """
@@ -297,7 +231,7 @@ class K3DataService:
                 "F_BHR_Startperiod": data.get("start_period"),
                 "F_BHR_accounts": data.get("accounts")
             }
-            row_count = self._call_k3_service(
+            details = self._call_k3_service(
                 params=params,
                 config_class=K3BalanceAssetsConfig,
                 api_endpoint=K3GetSysReportDataAPI,
@@ -305,14 +239,21 @@ class K3DataService:
                 response_model=BalanceAssetsApiResponse,
                 data_path=('Result', 'Rows')
             )
-
+            messages = []
+            for key, total in details.items():
+                messages.append(f"插入'{key}':{total}条数据数据库中")
         except HTTPException as e:
-            raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
-        message = {
-            "message": f"成功插入{row_count}条数据到多账簿科目余额表（资产负债类）中",
-            "inserted_count":row_count
+            raise HTTPException(status_code=500, detail={
+                "status": 500,
+                "message": f"Internal server error: {str(e)}"})
+        detail = {
+            "status": 200,
+            "message": f"执行多账簿科目余额表（资产负债类）数据拉取成功，{','.join(messages)}",
+            "databases": f"{[key for key in details.keys()]}"
         }
-        return message
+        return {
+            "detail": detail
+        }
 
     def fetch_supplier_data(self, request: DataRequest):
         """
@@ -326,7 +267,7 @@ class K3DataService:
                 "FieldKeys": "FSUPPLIERID,FNumber,FUseOrgId,FUseOrgId.fname,FName,FShortName,FGroup.fname,F_CK_FGroup.fname,FAuditDate,FDocumentStatus",
                 "FilterString": data.get("filter")
             }
-            row_count = self._call_k3_service(
+            details = self._call_k3_service(
                 params=params,
                 config_class=K3SupplierConfig,
                 api_endpoint=k3BillQueryAPI,
@@ -334,11 +275,56 @@ class K3DataService:
                 response_model=SupplierResponse,
                 data_path=('data',)
             )
-
+            messages = []
+            for key, total in details.items():
+                messages.append(f"插入'{key}':{total}条数据数据库中")
         except HTTPException as e:
-            raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
-        message = {
-            "message": f"成功插入{row_count}条供应商数据到供应商表中",
-            "inserted_count":row_count
+            raise HTTPException(status_code=500, detail={
+                "status": 500,
+                "message": f"Internal server error: {str(e)}"})
+        detail = {
+            "status": 200,
+            "message": f"执行供应商列表数据拉取成功，{','.join(messages)}",
+            "databases": f"{[key for key in details.keys()]}"
         }
-        return message
+        return {
+            "detail": detail
+        }
+
+    def fetch_adjustment_data(self, request: DataRequest):
+        """
+
+        :param request:
+        :return:
+        """
+        try:
+            data = request.data
+            # 数据合法性校验过程
+            data['filter'] = validate_filter(data.get("filter"))
+            params = {
+                "FieldKeys": "FID,FEntity_FEntryID,FBillNo,FBILLTYPEID,FDATE,FBUSINESSTYPE,FACCTORGID.FNUMBER,FACCTORGNAME,FMATERIALID.FNUMBER,FMATERIALNAME,FMATERIALMODEL,FCURRENCYID.FNAME,FADJUSTMENTAMOUNT,FADJUSTMENTREASON,FSTOCKID.FNAME,FLOT.FNUMBER",
+                "FilterString": data.get("filter")
+            }
+            details = self._call_k3_service(
+                params=params,
+                config_class=K3AdjustmentConfig,
+                api_endpoint=k3BillQueryAPI,
+                report_type='Adjustment',
+                response_model=AdjustmentResponse,
+                data_path=('data',)
+            )
+            messages = []
+            for key, total in details.items():
+                messages.append(f"插入'{key}':{total}条数据数据库中")
+        except HTTPException as e:
+            raise HTTPException(status_code=500, detail={
+                "status": 500,
+                "message": f"Internal server error: {str(e)}"})
+        detail = {
+            "status": 200,
+            "message": f"执行成本调整单列表数据拉取成功，{','.join(messages)}",
+            "databases": f"{[key for key in details.keys()]}"
+        }
+        return {
+            "detail": detail
+        }

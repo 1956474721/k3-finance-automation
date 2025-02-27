@@ -6,7 +6,6 @@ from typing import Generator
 router = APIRouter(prefix="/k3", tags=["K3"])
 
 
-# todo get_data_service这个方法会导致每个请求都登录一次,因为你在init中登录了.这里应该改成单例模式避免每个请求登录一次
 def get_cloud_service() -> Generator[K3CloudService, None, None]:
     k3_service = K3CloudService()
     try:
@@ -19,7 +18,6 @@ def get_data_service(
 ) -> K3DataService:
     return K3DataService(cloud_service=cloud_service)
 
-# todo 响应模型要非常明确的定义,不能为None
 @router.post("/revenue", response_model=ServiceResponse)
 async def get_revenue_data(
         request: DataRequest,
@@ -28,12 +26,16 @@ async def get_revenue_data(
     try:
         return data_service.fetch_revenue_data(request)
     except HTTPException as e:
-        raise e
+        raise {"detail": {
+            "status": 500,
+            "message": f"HTTPException error: {str(e)}"
+        }}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+        raise {"detail": {
+            "status": 500,
+            "message": f"Exception error: {str(e)}"
+        }}
 
-
-# todo 接口中对于service层的异常没有捕获做出对应的相应
 @router.post("/voucher", response_model=ServiceResponse)
 async def get_voucher_data(
         request: DataRequest,
@@ -42,13 +44,17 @@ async def get_voucher_data(
     try:
         return data_service.fetch_voucher_data(request)
     except HTTPException as e:
-        raise e
+        raise {"detail": {
+            "status": 500,
+            "message": f"HTTPException error: {str(e)}"
+        }}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+        raise {"detail": {
+            "status": 500,
+            "message": f"Exception error: {str(e)}"
+        }}
 
 
-# todo url应该用/balance-assets
-# todo 方法名要和路由有一定的对应,改成get_balance_assets_data
 @router.post("/balance-assets", response_model=ServiceResponse)
 async def get_balance_assets_data(
         request: DataRequest,
@@ -57,9 +63,15 @@ async def get_balance_assets_data(
     try:
         return data_service.fetch_balance_assets_data(request)
     except HTTPException as e:
-        raise e
+        raise {"detail": {
+            "status": 500,
+            "message": f"HTTPException error: {str(e)}"
+        }}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+        raise {"detail": {
+            "status": 500,
+            "message": f"Exception error: {str(e)}"
+        }}
 
 
 @router.post("/supplier", response_model=ServiceResponse)
@@ -70,6 +82,30 @@ async def get_supplier_data(
     try:
         return data_service.fetch_supplier_data(request)
     except HTTPException as e:
-        raise e
+        raise {"detail": {
+            "status": 500,
+            "message": f"HTTPException error: {str(e)}"
+        }}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+        raise {"detail": {
+            "status": 500,
+            "message": f"Exception error: {str(e)}"
+        }}
+
+@router.post("/adjustment", response_model=ServiceResponse)
+async def get_adjustment_data(
+        request: DataRequest,
+        data_service: K3DataService = Depends(get_data_service)
+):
+    try:
+        return data_service.fetch_adjustment_data(request)
+    except HTTPException as e:
+        raise {"detail":{
+            "status": 500,
+            "message": f"HTTPException error: {str(e)}"
+        }}
+    except Exception as e:
+        raise { "detail":{
+            "status": 500,
+            "message": f"Exception error: {str(e)}"
+        }}

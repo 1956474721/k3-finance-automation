@@ -4,17 +4,20 @@ from typing import Any, Type, List, Set, Tuple, Dict
 
 import logging
 
+from sqlalchemy import text
+
 logger = logging.getLogger(__name__)
-from fas_app.dao.databases import SessionLocal
-from fas_app.model.k3_models import RevenueCostK3,SupplierK3,VoucherK3,BalanceAssetsK3
+from fas_app.dao.databases import get_db
+from fas_app.model.k3_models import RevenueCostK3, SupplierK3, VoucherK3, BalanceAssetsK3, AdjustmentK3
 
 from fas_app.utils.parse_datetime import parse_k3_date
 
 
 class BaseDBInserter(ABC):
-    def __init__(self, data: Any):
+    def __init__(self, data: Any,db_name: str = 'starrocks'):
         self.data = data
-        self.db = SessionLocal()
+        self.db_name = db_name
+        self.db = next(get_db(db_name))
         self.model = self.get_model()
         self.primary_keys = self.get_primary_keys()
 
@@ -32,6 +35,28 @@ class BaseDBInserter(ABC):
     def convert_row(self, row: Any) -> Dict:
         """数据行转换方法"""
         pass
+
+    def get_table_name(self) -> str:
+        """动态获取ORM模型的表名"""
+        if not hasattr(self.model, '__tablename__'):
+            raise AttributeError(f"Model {self.model.__name__} 缺少 __tablename__ 属性")
+        return self.model.__tablename__
+
+    def execute_post_optimize(self):
+        """执行ClickHouse表去重操作"""
+        if self.db_name.lower() == 'clickhouse':
+            table_name = self.get_table_name()
+            optimize_sql = f"OPTIMIZE TABLE dev.{table_name} FINAL;"
+            print(optimize_sql)
+            logger.info(f"Executing ClickHouse optimize: {optimize_sql}")
+            try:
+                self.db.execute(text(optimize_sql))
+                self.db.commit()
+                logger.info(f"Table {table_name} optimized successfully")
+            except Exception as e:
+                logger.error(f"Optimize table failed: {str(e)}")
+                self.db.rollback()
+                raise RuntimeError(f"Table optimize failed: {str(e)}")
 
     def get_existing_keys(self) -> Set[Tuple]:
         """获取已存在的主键集合"""
@@ -56,6 +81,7 @@ class BaseDBInserter(ABC):
         )
 
         self._validate_integrity(total_inserted)
+        self.execute_post_optimize()
         return {'inserted': total_inserted, 'updated': total_updated}
 
     def _split_data(self, existing_keys: Set[Tuple]) -> Tuple[List, List]:
@@ -84,8 +110,10 @@ class BaseDBInserter(ABC):
                 total += len(batch)
             except Exception as e:
                 self.db.rollback()
-                logger.error(f"批次处理失败: {str(e)}")
-                raise
+                raise {
+                    "status_code":500,
+                    "message": f"批次处理失败: {str(e)}"
+                }
         return total
 
     def _process_insert_batch(self, batch: List) -> None:
@@ -233,3 +261,32 @@ class SupplierInserter(BaseDBInserter):
                 'update_time': datetime.now()
                 }
 
+
+class AdjustmentInserter(BaseDBInserter):
+    def get_model(self) -> Type:
+        return AdjustmentK3
+
+    def get_primary_keys(self) -> List[str]:
+        return ["f_id","f_entry_id"]
+
+    def convert_row(self, row: Any) -> Dict:
+        # 统一数据转换逻辑
+        return {"f_id": row["FID"],
+                "f_entry_id": row["FEntity.FEntryID"],
+                "f_bill_no": row["FBillNo"],
+                "f_bill_type_id": row["FBILLTYPEID"],
+                "f_date": row["FDATE"],
+                "f_business_type": row["FBUSINESSTYPE"],
+                "f_org_id": row["FACCTORGID.FNUMBER"],
+                "f_org_name": row["FACCTORGNAME"],
+                "f_sku": row["FMATERIALID.FNUMBER"],
+                "f_product_name": row["FMATERIALNAME"],
+                "f_product_model": row["FMATERIALMODEL"],
+                "f_currency_name": row["FCURRENCYID.FNAME"],
+                "f_adjustment_amount": row["FADJUSTMENTAMOUNT"],
+                "f_adjustment_reason": row["FADJUSTMENTREASON"],
+                "f_stock_name": row["FSTOCKID.FNAME"],
+                "f_lot_number": row["FLOT.FNUMBER"],
+                'create_time': datetime.now(),
+                'update_time': datetime.now()
+                }

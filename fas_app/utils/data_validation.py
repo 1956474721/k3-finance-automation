@@ -22,12 +22,7 @@ def validate_date(date: str, format_str: str = "%Y-%m-%d %H:%M:%S") -> datetime:
             status_code=400,
             detail={
                 "error": "日期合法性校验失败",
-                "message": str(e),
-                "required_format": format_str,
-                "date_constraints": {
-                    "min_date": "2000-01-01",
-                    "max_date": f"{datetime.now().strftime('%Y-%m-%d')}",
-                }
+                "message": str(e)
             }
         )
     return val_date
@@ -47,7 +42,7 @@ def validate_date_range(start: datetime, end: datetime) -> tuple[datetime, datet
         raise HTTPException(
             status_code=400,
             detail={
-                "error": "日期合法性校验失败",
+                "error": "日期期间合法性校验失败",
                 "message": str(e)
             }
         )

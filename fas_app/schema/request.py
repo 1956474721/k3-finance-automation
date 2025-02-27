@@ -36,3 +36,8 @@ class K3BalanceAssetsConfig(BaseModel):
     F_BHR_EndPeriod: str
     F_BHR_Startperiod: str
     F_BHR_accounts: List[Dict[str, str]]
+
+# 成本调整单
+class K3AdjustmentConfig(BaseModel):
+    FilterString: List[FilterCondition]
+    FieldKeys: str

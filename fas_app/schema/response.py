@@ -48,10 +48,13 @@ class VoucherResponse(BaseModel):
 class SupplierResponse(BaseModel):
     data: list[Dict[str, Any]]
 
+# 成本调整单列表的Response数据结构定义
+class AdjustmentResponse(BaseModel):
+    data: List[Dict[str, Any]]
+
 
 class ServiceResponse(BaseModel):
-    message: str
-    inserted_count:int
+    detail: Dict[str, Any]
 
 
 # 请求体数据结构定义

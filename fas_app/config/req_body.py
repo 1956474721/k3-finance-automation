@@ -1,14 +1,12 @@
 # 收入成本表请求体
-# todo 这里成员变量没用了为什么还要声明?
-# todo 成员变量类型呢
 class RevenueCostReportDayReq:
     def __init__(self, field_keys_str:str, start_datetime:str, end_datetime:str, org_dict_list:list, customer_group_code:str):
         self.req_body = {
             "parameters": ["BHR_RevenueCostReport",
                            {
                                "FieldKeys": f"{field_keys_str}",
-                               "Limit": 0,
                                "Model": {
+                                   "Limit": 0,
                                    "F_BHR_BEGINDATE": f"{start_datetime}",
                                    "F_BHR_ENDDATE": f"{end_datetime}",
                                    "F_BHR_OrgIds": org_dict_list,
@@ -28,6 +26,7 @@ class VoucherReq:
             "data": {
                 "FormId": "GL_VOUCHER",
                 "FilterString": self.filter_dict_list,
+                "limit":0,
                 "FieldKeys": f"{field_keys_str}"
             }
         }
@@ -62,4 +61,17 @@ class BalanceAssetsReq:
                                }
                            }
                            ]
+        }
+
+## 成本调整单列表请求体
+class AdjustmentReq:
+    def __init__(self, field_keys_str:str, adjustment_dict_list:list):
+        self.filter_dict_list = [i.model_dump() for i in adjustment_dict_list]
+        self.req_body = {
+            "data": {
+                "FormId": "HS_AdjustmentBill",
+                "FieldKeys": f"{field_keys_str}",
+                "Limit": 0,
+                "FilterString": self.filter_dict_list
+            }
         }
