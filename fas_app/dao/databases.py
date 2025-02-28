@@ -15,7 +15,7 @@ for db_name, config in DATABASES.items():
 Base: DeclarativeMeta = declarative_base()
 
 
-def get_db(db_name: str = 'starrocks'):
+def get_db(db_name: str):
     SessionLocal = session_factories.get(db_name)
     if not SessionLocal:
         raise ValueError(f"{db_name} 数据库未配置")

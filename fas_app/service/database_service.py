@@ -14,7 +14,7 @@ from fas_app.utils.parse_datetime import parse_k3_date
 
 
 class BaseDBInserter(ABC):
-    def __init__(self, data: Any,db_name: str = 'starrocks'):
+    def __init__(self, data: Any,db_name: str):
         self.data = data
         self.db_name = db_name
         self.db = next(get_db(db_name))
@@ -63,7 +63,7 @@ class BaseDBInserter(ABC):
         query = self.db.query(*[getattr(self.model, pk) for pk in self.primary_keys])
         return {tuple(row) for row in query.all()}
 
-    def process_data(self, batch_size: int = 1000) -> Dict[str, int]:
+    def process_data(self, batch_size: int = 900) -> Dict[str, int]:
         """通用数据处理流程"""
         existing_keys = self.get_existing_keys()
         to_insert, to_update = self._split_data(existing_keys)

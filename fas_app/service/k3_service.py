@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from datetime import timedelta, datetime
 from collections import defaultdict
 
-from fas_app.config.settings import K3GetSysReportDataAPI, k3BillQueryAPI, WRITE_TO_DATABASES
+from fas_app.config.settings import K3GetSysReportDataAPI, k3BillQueryAPI
 from fas_app.schema.request import K3RevenueCostConfig,K3VoucherConfig,K3SupplierConfig,K3BalanceAssetsConfig,K3AdjustmentConfig
 from fas_app.schema.response import RevenueCostApiResponse,VoucherResponse,AdjustmentResponse,SupplierResponse,BalanceAssetsApiResponse,DataRequest
 from fas_app.service.database_service import RevenueCostInserter,SupplierInserter,VoucherInserter,BalanceAssetsInserter,AdjustmentInserter
@@ -62,7 +62,7 @@ class K3DataService:
         self.cloud_service = cloud_service
         self.response = None
 
-    def _call_k3_service(self, params:dict, config_class:Any, api_endpoint, report_type, response_model, data_path):
+    def _call_k3_service(self, params:dict, config_class:Any, api_endpoint, report_type, response_model, data_path,db_names:list):
         """
         通用K3服务调用方法
         :param params:
@@ -97,7 +97,7 @@ class K3DataService:
             # 写入数据到Starrocks
             total = 0
             detail = {}
-            for db_name in WRITE_TO_DATABASES:
+            for db_name in db_names:
                 try:
                     with inserter_class(data, db_name) as inserter:
                         result = inserter.process_data()
@@ -147,7 +147,8 @@ class K3DataService:
                         api_endpoint=K3GetSysReportDataAPI,
                         report_type='RevenueCostReport',
                         response_model=RevenueCostApiResponse,
-                        data_path=('Result', 'Rows')  # 对应response.Result.Rows
+                        data_path=('Result', 'Rows'),  # 对应response.Result.Rows
+                        db_names=data.get("db_names")
                     )
                     results.append(detail)
                 except Exception as e:
@@ -193,7 +194,8 @@ class K3DataService:
                 api_endpoint=k3BillQueryAPI,
                 report_type='Voucher',
                 response_model=VoucherResponse,
-                data_path=('data',)
+                data_path=('data',),
+                db_names=data.get("db_names")
             )
             messages = []
             for key, total in details.items():
@@ -204,8 +206,8 @@ class K3DataService:
                 "message": f"Internal server error: {str(e)}"})
         detail = {
             "status": 200,
-            "message": f"执行凭证查询表数据拉取成功，{','.join(messages)}",
-            "databases":f"{[key for key in details.keys()]}"
+            "message": f"执行凭证查询表数据拉取成功，{','.join(messages)}"
+            # "databases":f"{[key for key in details.keys()]}"
         }
         return {
             "detail": detail
@@ -237,7 +239,8 @@ class K3DataService:
                 api_endpoint=K3GetSysReportDataAPI,
                 report_type='BalanceAssets',
                 response_model=BalanceAssetsApiResponse,
-                data_path=('Result', 'Rows')
+                data_path=('Result', 'Rows'),
+                db_names=data.get("db_names")
             )
             messages = []
             for key, total in details.items():
@@ -248,8 +251,8 @@ class K3DataService:
                 "message": f"Internal server error: {str(e)}"})
         detail = {
             "status": 200,
-            "message": f"执行多账簿科目余额表（资产负债类）数据拉取成功，{','.join(messages)}",
-            "databases": f"{[key for key in details.keys()]}"
+            "message": f"执行多账簿科目余额表（资产负债类）数据拉取成功，{','.join(messages)}"
+            # "databases": f"{[key for key in details.keys()]}"
         }
         return {
             "detail": detail
@@ -273,7 +276,8 @@ class K3DataService:
                 api_endpoint=k3BillQueryAPI,
                 report_type='Supplier',
                 response_model=SupplierResponse,
-                data_path=('data',)
+                data_path=('data',),
+                db_names=data.get("db_names")
             )
             messages = []
             for key, total in details.items():
@@ -284,8 +288,8 @@ class K3DataService:
                 "message": f"Internal server error: {str(e)}"})
         detail = {
             "status": 200,
-            "message": f"执行供应商列表数据拉取成功，{','.join(messages)}",
-            "databases": f"{[key for key in details.keys()]}"
+            "message": f"执行供应商列表数据拉取成功，{','.join(messages)}"
+            # "databases": f"{[key for key in details.keys()]}"
         }
         return {
             "detail": detail
@@ -311,7 +315,8 @@ class K3DataService:
                 api_endpoint=k3BillQueryAPI,
                 report_type='Adjustment',
                 response_model=AdjustmentResponse,
-                data_path=('data',)
+                data_path=('data',),
+                db_names=data.get("db_names")
             )
             messages = []
             for key, total in details.items():
@@ -322,8 +327,8 @@ class K3DataService:
                 "message": f"Internal server error: {str(e)}"})
         detail = {
             "status": 200,
-            "message": f"执行成本调整单列表数据拉取成功，{','.join(messages)}",
-            "databases": f"{[key for key in details.keys()]}"
+            "message": f"执行成本调整单列表数据拉取成功，{','.join(messages)}"
+            # "databases": f"{[key for key in details.keys()]}"
         }
         return {
             "detail": detail

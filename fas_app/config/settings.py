@@ -9,7 +9,7 @@ DATABASES = {
         'url': os.getenv('CLICKHOUSE_URL'),
     }
 }
-WRITE_TO_DATABASES = os.getenv('WRITE_TO_DATABASES', 'starrocks').split(',')
+# WRITE_TO_DATABASES = os.getenv('WRITE_TO_DATABASES', 'starrocks').split(',')
 # K3登录
 k3LoginReq = {
     "USERNAME": os.getenv("k3_login_USERNAME"),
