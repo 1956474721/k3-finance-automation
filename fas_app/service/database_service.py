@@ -125,6 +125,7 @@ class BaseDBInserter(ABC):
     def _process_update_batch(self, batch: List) -> None:
         """处理更新批次"""
         mappings = [self.convert_row(row) for row in batch]
+        print(mappings)
         self.db.bulk_update_mappings(self.model, mappings)
         self.db.commit()
 

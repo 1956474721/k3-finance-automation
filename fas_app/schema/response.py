@@ -27,7 +27,7 @@ class VoucherItem(BaseModel):
     FYEAR: int
     FPERIOD: int
     FEXPLANATION: str
-    FACCOUNTID: int
+    FACCOUNTID: str = Field(None, alias="FACCOUNTID.FNumber")
     FACCOUNTID_ffullname: str = Field(None, alias="FACCOUNTID.ffullname")
     FCURRENCYID_fname: str = Field(None, alias="FCURRENCYID.fname")
     FAMOUNTFOR: float
