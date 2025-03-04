@@ -4,10 +4,13 @@ from typing import Union
 from fastapi import APIRouter, Body
 
 from app.const.error_codes import ErrorCodes
-from app.models.requests import RevenueRequest, VoucherRequest
+from app.models.requests import RevenueRequest, VoucherRequest, BalanceAssetsRequest, SupplierRequest, AdjustmentRequest
 from app.models.response_model import ResponseModel
+from app.service.adjustment import Adjustment
 from app.service.income_cost_multi_ledger import IncomeCostMultiLedger
+from app.service.supplier import Supplier
 from app.service.voucher import Voucher
+from app.service.balance_assets import BalanceAssets
 
 k3_router = APIRouter()
 
@@ -36,4 +39,34 @@ def voucher(params: Union[VoucherRequest, None] = Body(default=None)):
     """
     res = ResponseModel()
     Voucher() if params is None else Voucher(params.period, params.year)
+    return res
+
+@k3_router.post("/balance-assets", response_model=ResponseModel)
+def balance_assets(params: Union[BalanceAssetsRequest, None] = Body(default=None)):
+    """
+    凭证查询
+    :return:
+    """
+    res = ResponseModel()
+    BalanceAssets() if params is None else BalanceAssets(params.start_period, params.end_period, params.year)
+    return res
+
+@k3_router.post("/supplier", response_model=ResponseModel)
+def supplier(params: Union[SupplierRequest, None] = Body(default=None)):
+    """
+    凭证查询
+    :return:
+    """
+    res = ResponseModel()
+    Supplier() if params is None else Supplier(params.filter_str)
+    return res
+
+@k3_router.post("/adjustment", response_model=ResponseModel)
+def adjustment(params: Union[AdjustmentRequest, None] = Body(default=None)):
+    """
+    凭证查询
+    :return:
+    """
+    res = ResponseModel()
+    Adjustment() if params is None else Adjustment(params.compare,params.value)
     return res

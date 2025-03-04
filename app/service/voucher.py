@@ -20,7 +20,7 @@ class Voucher(BaseK3):
     """
 
     def __init__(self, period: int = 1, year: int = datetime.now().year):
-        self.param = {
+        self.params = {
             "data": {
                 "FormId": "GL_VOUCHER",
                 "FilterString": [
@@ -69,7 +69,7 @@ class Voucher(BaseK3):
         self._starrocks_writer(csv_format_data)
 
     def _k3_request(self):
-        resp = requests.post(k3_bill_query_url, json=self.param, cookies=cookie_manager.get_cookie())
+        resp = requests.post(k3_bill_query_url, json=self.params, cookies=cookie_manager.get_cookie())
         fetch_json = resp.json()
         return fetch_json
 

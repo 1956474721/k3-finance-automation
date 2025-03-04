@@ -99,5 +99,5 @@ class IncomeCostMultiLedger(BaseK3):
         StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)
 
 
-if __name__ == '__main__':
-    client = IncomeCostMultiLedger("2025-01-05 00:00:00", "2025-01-05 00:00:00")
+# if __name__ == '__main__':
+#     client = IncomeCostMultiLedger("2025-01-05 00:00:00", "2025-01-05 00:00:00")
