@@ -2,6 +2,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 
 from app.configs.config import get_starrocks_url, starrocks_info
+from app.exception.exceptions import StarrocksException
 
 
 class StreamLoader:
@@ -14,5 +15,6 @@ class StreamLoader:
 
         response = requests.put(url, headers=header, auth=HTTPBasicAuth(username, pwd), data=data)
 
-        if response.status_code != 200:
-            raise Exception(f"status_code: {response.status_code}\ntext: {response.text}\nreason: {response.reason}")
+        if response.status_code != 200 or response.json()["Status"] != "Success":
+            raise StarrocksException(
+                message=f"status_code: {response.status_code}\ntext: {response.json()}\nreason: {response.reason}")

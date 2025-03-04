@@ -30,3 +30,11 @@ def register_exception_handlers(app: FastAPI):
                 "data": []
             }
         )
+
+
+class StarrocksException(Exception):
+    """数据库操作基类异常"""
+
+    def __init__(self, code: str = 500, message: str = "sr write error", ):
+        self.code: int = code
+        self.message: str = message

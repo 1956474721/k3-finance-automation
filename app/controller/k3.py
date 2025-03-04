@@ -14,8 +14,7 @@ k3_router = APIRouter()
 def revenue(arg: RevenueRequest):
     res = ResponseModel()
     try:
-        client = IncomeCostMultiLedger(arg.begin_date, arg.end_date)
-        client.fetch_and_save()
+        IncomeCostMultiLedger(arg.begin_date, arg.end_date)
     except Exception as e:
         traceback.print_exc()
         res.code = ErrorCodes.HTTP_400_BAD_REQUEST.code

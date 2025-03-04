@@ -1,3 +1,8 @@
+import os
+import warnings
+
+warnings.filterwarnings("ignore")
+
 from dotenv import load_dotenv
 from typing import Any, Dict
 from fastapi import FastAPI
@@ -6,11 +11,6 @@ from starlette.middleware.cors import CORSMiddleware
 
 from app.controller.api_v1 import api_v1_router
 from app.exception.exceptions import register_exception_handlers
-
-import os
-import warnings
-
-warnings.filterwarnings("ignore")
 
 # Load environment variables from .env file
 
