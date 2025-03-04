@@ -7,6 +7,8 @@ from app.db.startrocks_stream_load import StreamLoader
 from app.k3_client.client import BaseK3Api
 
 income_cost_multi_ledger_cols_str: str = "f_bill_no,f_detail_no,f_sku,f_date,f_bill_type,f_period,f_quarter,f_customer_name,f_currency_name,f_sale_org,f_salesperson,f_product_name,f_product_description,f_price_unit,f_price_quantity,f_sku_category,f_plat_order_no,f_book_currency_name,f_ori_tax_revenue,f_ori_revenue,f_book_revenue,f_ori_tax,f_to_cny_rate,f_cny_revenue,f_cny_cost"
+k3_data_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.GetSysReportData.common.kdsvc"
+table_name = "fin_k3_revenue_cost_report"
 
 
 class IncomeCostMultiLedger(BaseK3Api):
@@ -17,8 +19,7 @@ class IncomeCostMultiLedger(BaseK3Api):
     def __init__(self, begin_date: str, end_date: str):
         super().__init__()
         # 收入成本表&多账簿查询API
-        self.url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.GetSysReportData.common.kdsvc"
-        self.table_name = "fin_k3_revenue_cost_report"
+
         self.params = {
             "parameters": [
                 "BHR_RevenueCostReport",
@@ -63,12 +64,12 @@ class IncomeCostMultiLedger(BaseK3Api):
         }
 
     def fetch_and_save(self):
-        resp = requests.post(self.url, json=self.params, cookies=self.cookie_mgr.get_cookie())
+        resp = requests.post(k3_data_url, json=self.params, cookies=self.cookie_mgr.get_cookie())
 
         fetch_json = resp.json()
         result: dict = fetch_json["Result"]
-        is_success: bool = result["IsSuccess"]
-        row_count: int = result["RowCount"]
+        # is_success: bool = result["IsSuccess"]
+        # row_count: int = result["RowCount"]
         rows: List[List] = result["Rows"]
 
         csv_format_data = "\n".join([",".join(map(str, row)) for row in rows])
@@ -80,7 +81,7 @@ class IncomeCostMultiLedger(BaseK3Api):
             'columns': income_cost_multi_ledger_cols_str
         }
 
-        StreamLoader.save_2_starrocks(self.table_name, headers, csv_format_data)
+        StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)
 
 
 if __name__ == '__main__':

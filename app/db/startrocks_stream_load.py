@@ -1,7 +1,6 @@
 import requests
 from requests.auth import HTTPBasicAuth
 
-from app.configs import config
 from app.configs.config import get_starrocks_url, starrocks_info
 
 
