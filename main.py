@@ -1,20 +1,24 @@
 import os
+import warnings
+
+warnings.filterwarnings("ignore")
+
 from dotenv import load_dotenv
 from typing import Any, Dict
 # Load environment variables from .env file
 
-from fastapi import FastAPI, HTTPException, Depends, Query
+from fastapi import FastAPI
 from pydantic import BaseModel
-import requests
-import copy
-from sqlalchemy.orm import Session
-from datetime import datetime, timedelta
-from fas_app.controller import k3_controller
+from starlette.middleware.cors import CORSMiddleware
+
+from app.controller.api_v1 import api_v1_router
+from app.exception.exceptions import register_exception_handlers
 
 load_dotenv()
 
 app = FastAPI()
-app.include_router(k3_controller.router)
+app.include_router(api_v1_router)
+
 
 class Config(BaseModel):
     app_name: str
@@ -30,14 +34,26 @@ def get_config() -> Config:
     )
 
 
+# CORS设置
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+register_exception_handlers(app)
+
+
 class Healthz(BaseModel):
     name: str
     env: str
     version: str
 
+
 class DataRequest(BaseModel):
     data: Dict[str, Any]
-
 
 
 @app.get("/healthz")

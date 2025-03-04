@@ -14,7 +14,7 @@ from fas_app.utils.parse_datetime import parse_k3_date
 
 
 class BaseDBInserter(ABC):
-    def __init__(self, data: Any,db_name: str):
+    def __init__(self, data: Any, db_name: str):
         self.data = data
         self.db_name = db_name
         self.db = next(get_db(db_name))
@@ -111,7 +111,7 @@ class BaseDBInserter(ABC):
             except Exception as e:
                 self.db.rollback()
                 raise {
-                    "status_code":500,
+                    "status_code": 500,
                     "message": f"批次处理失败: {str(e)}"
                 }
         return total
@@ -268,7 +268,7 @@ class AdjustmentInserter(BaseDBInserter):
         return AdjustmentK3
 
     def get_primary_keys(self) -> List[str]:
-        return ["f_id","f_entry_id"]
+        return ["f_id", "f_entry_id"]
 
     def convert_row(self, row: Any) -> Dict:
         # 统一数据转换逻辑

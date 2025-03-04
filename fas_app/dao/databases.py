@@ -3,11 +3,11 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.ext.declarative import DeclarativeMeta
 from fas_app.config.settings import DATABASES
 
-
 engines = {}
 session_factories = {}
 
 for db_name, config in DATABASES.items():
+    print(config['url'])
     engine = create_engine(config['url'])
     engines[db_name] = engine
     session_factories[db_name] = sessionmaker(autocommit=False, autoflush=False, bind=engine)

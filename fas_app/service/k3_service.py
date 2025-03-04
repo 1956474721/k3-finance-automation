@@ -1,17 +1,20 @@
 import copy
 from typing import Any, List
 
-
 from fastapi import HTTPException
 from pydantic import ValidationError
 from datetime import timedelta, datetime
 from collections import defaultdict
 
 from fas_app.config.settings import K3GetSysReportDataAPI, k3BillQueryAPI
-from fas_app.schema.request import K3RevenueCostConfig,K3VoucherConfig,K3SupplierConfig,K3BalanceAssetsConfig,K3AdjustmentConfig
-from fas_app.schema.response import RevenueCostApiResponse,VoucherResponse,AdjustmentResponse,SupplierResponse,BalanceAssetsApiResponse,DataRequest
-from fas_app.service.database_service import RevenueCostInserter,SupplierInserter,VoucherInserter,BalanceAssetsInserter,AdjustmentInserter
-from fas_app.utils.data_validation import validate_date,validate_date_range,validate_period,validate_period_range,validate_year,validate_filter
+from fas_app.schema.request import K3RevenueCostConfig, K3VoucherConfig, K3SupplierConfig, K3BalanceAssetsConfig, \
+    K3AdjustmentConfig
+from fas_app.schema.response import RevenueCostApiResponse, VoucherResponse, AdjustmentResponse, SupplierResponse, \
+    BalanceAssetsApiResponse, DataRequest
+from fas_app.service.database_service import RevenueCostInserter, SupplierInserter, VoucherInserter, \
+    BalanceAssetsInserter, AdjustmentInserter
+from fas_app.utils.data_validation import validate_date, validate_date_range, validate_period, validate_period_range, \
+    validate_year, validate_filter
 from fas_app.service.k3_login_service import K3CloudService
 from fas_app.service.k3_post_service import K3PostService
 
@@ -20,8 +23,9 @@ INSERTER_MAPPING = {
     'Supplier': SupplierInserter,
     'Voucher': VoucherInserter,
     'BalanceAssets': BalanceAssetsInserter,
-    'Adjustment':AdjustmentInserter
+    'Adjustment': AdjustmentInserter
 }
+
 
 def generate_date_slices(start_date: datetime, end_date: datetime, params: dict, start_date_field: str,
                          end_date_field: str, step: timedelta = timedelta(days=1)) -> List[dict]:
@@ -62,7 +66,8 @@ class K3DataService:
         self.cloud_service = cloud_service
         self.response = None
 
-    def _call_k3_service(self, params:dict, config_class:Any, api_endpoint, report_type, response_model, data_path,db_names:list):
+    def _call_k3_service(self, params: dict, config_class: Any, api_endpoint, report_type, response_model, data_path,
+                         db_names: list):
         """
         通用K3服务调用方法
         :param params:
@@ -108,7 +113,7 @@ class K3DataService:
             return detail
 
         except ValidationError as e:
-            raise HTTPException(status_code=500,detail=f"配置验证失败: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"配置验证失败: {str(e)}")
         except HTTPException as e:
             raise HTTPException(status_code=500, detail={
                 "status": 500,
@@ -157,7 +162,7 @@ class K3DataService:
                         "message": f"Internal server error: {str(e)}"})
             result = defaultdict(int)
             [(result.update({k: result[k] + v})) for d in results for k, v in d.items()]
-            results =dict(result)
+            results = dict(result)
             messages = []
             for key, total in results.items():
                 messages.append(f"插入'{key}':{total}条到数据库中")
@@ -168,7 +173,7 @@ class K3DataService:
         detail = {
             "status": 200,
             "message": f"执行收入成本表数据拉取任务成功,{','.join(messages)}",
-            "databases":f"{[key for key in results.keys()]}"
+            "databases": f"{[key for key in results.keys()]}"
         }
         return {
             "detail": detail

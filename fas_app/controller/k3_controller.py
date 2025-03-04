@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fas_app.service.k3_service import K3CloudService, K3DataService
-from fas_app.schema.response import DataRequest,ServiceResponse
+from fas_app.schema.response import DataRequest, ServiceResponse
 from typing import Generator
 
 router = APIRouter(prefix="/k3", tags=["K3"])
@@ -13,10 +13,12 @@ def get_cloud_service() -> Generator[K3CloudService, None, None]:
     finally:
         pass
 
+
 def get_data_service(
-    cloud_service: K3CloudService = Depends(get_cloud_service, use_cache=True)
+        cloud_service: K3CloudService = Depends(get_cloud_service, use_cache=True)
 ) -> K3DataService:
     return K3DataService(cloud_service=cloud_service)
+
 
 @router.post("/revenue", response_model=ServiceResponse)
 async def get_revenue_data(
@@ -35,6 +37,7 @@ async def get_revenue_data(
             "status": 500,
             "message": f"Exception error: {str(e)}"
         }}
+
 
 @router.post("/voucher", response_model=ServiceResponse)
 async def get_voucher_data(
@@ -92,6 +95,7 @@ async def get_supplier_data(
             "message": f"Exception error: {str(e)}"
         }}
 
+
 @router.post("/adjustment", response_model=ServiceResponse)
 async def get_adjustment_data(
         request: DataRequest,
@@ -100,12 +104,12 @@ async def get_adjustment_data(
     try:
         return data_service.fetch_adjustment_data(request)
     except HTTPException as e:
-        raise {"detail":{
+        raise {"detail": {
             "status": 500,
             "message": f"HTTPException error: {str(e)}"
         }}
     except Exception as e:
-        raise { "detail":{
+        raise {"detail": {
             "status": 500,
             "message": f"Exception error: {str(e)}"
         }}

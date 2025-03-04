@@ -43,10 +43,10 @@ class VoucherResponse(BaseModel):
     data: List[VoucherItem]
 
 
-
 # 供应商列表的Response数据结构定义
 class SupplierResponse(BaseModel):
     data: list[Dict[str, Any]]
+
 
 # 成本调整单列表的Response数据结构定义
 class AdjustmentResponse(BaseModel):
