@@ -2,7 +2,6 @@ import requests
 import random
 import time
 from datetime import datetime
-from typing import List
 
 from app.k3.cookie_manager import cookie_manager
 from app.configs.config import k3_host
