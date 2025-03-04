@@ -1,5 +1,5 @@
 import traceback
-from typing import Union
+from typing import Union, Optional
 
 from fastapi import APIRouter, Body
 
@@ -16,6 +16,7 @@ k3_router = APIRouter()
 
 
 # todo 日志.更详细的异常捕获和错误码制定
+# todo 日期参数合法性校验
 @k3_router.post("/revenue", response_model=ResponseModel)
 def revenue(arg: RevenueRequest):
     """
@@ -23,8 +24,8 @@ def revenue(arg: RevenueRequest):
     """
     res = ResponseModel()
     try:
-        IncomeCostMultiLedger(arg.begin_date, arg.end_date)
-    except Exception as e:
+        IncomeCostMultiLedger(arg.begin_date, arg.end_date).execute()
+    except Exception:
         traceback.print_exc()
         res.code = ErrorCodes.HTTP_400_BAD_REQUEST.code
         res.message = ErrorCodes.HTTP_400_BAD_REQUEST.message
@@ -32,41 +33,45 @@ def revenue(arg: RevenueRequest):
 
 
 @k3_router.post("/voucher", response_model=ResponseModel)
-def voucher(params: Union[VoucherRequest, None] = Body(default=None)):
+def voucher(params: Optional[VoucherRequest] = None):
     """
     凭证查询
     :return:
     """
     res = ResponseModel()
-    Voucher() if params is None else Voucher(params.period, params.year)
+    (Voucher() if params is None else Voucher(params.period, params.year)).execute()
     return res
+
 
 @k3_router.post("/balance-assets", response_model=ResponseModel)
-def balance_assets(params: Union[BalanceAssetsRequest, None] = Body(default=None)):
+def balance_assets(params: Optional[BalanceAssetsRequest] = None):
     """
     凭证查询
     :return:
     """
     res = ResponseModel()
-    BalanceAssets() if params is None else BalanceAssets(params.start_period, params.end_period, params.year)
+    ba = BalanceAssets() if params is None else BalanceAssets(params.start_period, params.end_period, params.year)
+    ba.execute()
     return res
+
 
 @k3_router.post("/supplier", response_model=ResponseModel)
-def supplier(params: Union[SupplierRequest, None] = Body(default=None)):
+def supplier(params: Optional[SupplierRequest] = None):
     """
     凭证查询
     :return:
     """
     res = ResponseModel()
-    Supplier() if params is None else Supplier(params.filter_str)
+    (Supplier() if params is None else Supplier(params.filter_str)).execute()
     return res
 
+
 @k3_router.post("/adjustment", response_model=ResponseModel)
-def adjustment(params: Union[AdjustmentRequest, None] = Body(default=None)):
+def adjustment(params: Optional[AdjustmentRequest] = None):
     """
     凭证查询
     :return:
     """
     res = ResponseModel()
-    Adjustment() if params is None else Adjustment(params.compare,params.value)
+    (Adjustment() if params is None else Adjustment(params.compare, params.value)).execute()
     return res

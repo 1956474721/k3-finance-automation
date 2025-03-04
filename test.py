@@ -211,6 +211,7 @@ VoucherResponse = requests.post(f"{K3HOST}{k3BillQueryAPI}",
 #         "FilterString": ""
 #     }
 # }
+
 # # 供应商列表发送请求
 # SupplierResponse = requests.post(f"{K3HOST}{k3BillQueryAPI}",
 #                                  json=Supplier,

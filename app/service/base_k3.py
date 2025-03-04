@@ -3,6 +3,10 @@ from abc import ABC, abstractmethod
 
 class BaseK3(ABC):
     @abstractmethod
+    def execute(self):
+        pass
+
+    @abstractmethod
     def _k3_request(self):
         pass
 
