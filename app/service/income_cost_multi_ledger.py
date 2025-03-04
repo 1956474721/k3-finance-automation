@@ -1,5 +1,6 @@
 import requests
 import random
+import time
 from typing import List
 
 from app.configs.config import k3_host
@@ -75,7 +76,7 @@ class IncomeCostMultiLedger(BaseK3Api):
         csv_format_data = "\n".join([",".join(map(str, row)) for row in rows])
 
         headers = {
-            'label': f"{random.randint(1, 999)}",
+            'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
             'column_separator': ',',
             'columns': income_cost_multi_ledger_cols_str
