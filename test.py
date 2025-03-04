@@ -117,47 +117,47 @@ RevenueCostResponse = requests.post(
 #     }
 # }
 
-# Voucher = {
-#     "data": {
-#         "FormId": "GL_VOUCHER",
-#         "FilterString": [
-#             {
-#                 "FieldName": "FPERIOD",
-#                 "Compare": "=",
-#                 "Value": 1,
-#                 "Left": "",
-#                 "Right": "",
-#                 "Logic": 0
-#             },
-#             {
-#                 "FieldName": "FYEAR",
-#                 "Compare": "=",
-#                 "Value": 2025,
-#                 "Left": "",
-#                 "Right": "",
-#                 "Logic": 0
-#             },
-#             {
-#                 "FieldName": "FSystemID.fname",
-#                 "Compare": "=",
-#                 "Value": "总账",
-#                 "Left": "",
-#                 "Right": "",
-#                 "Logic": 0
-#             },
-#             {
-#                 "FieldName": "FACCOUNTID.FNumber",
-#                 "Compare": "=",
-#                 "Value": "6403",
-#                 "Left": "",
-#                 "Right": "",
-#                 "Logic": 0
-#             }
-#         ],
-#         "limit": 0,
-#         "FieldKeys": "FVOUCHERID,FDate,FYEAR,FPERIOD,FVOUCHERGROUPNO,FEXPLANATION,FACCOUNTID,FACCOUNTID.FNumber,FACCOUNTID.FName,FACCOUNTID.ffullname,FCURRENCYID.fname,FAMOUNTFOR,FDEBIT,FCREDIT,FAccountBookID.fname,FSystemID.fname,FSourceBillKey.fname"
-#     }
-# }
+Voucher = {
+    "data": {
+        "FormId": "GL_VOUCHER",
+        "FilterString": [
+            {
+                "FieldName": "FPERIOD",
+                "Compare": "=",
+                "Value": 1,
+                "Left": "",
+                "Right": "",
+                "Logic": 0
+            },
+            {
+                "FieldName": "FYEAR",
+                "Compare": "=",
+                "Value": 2025,
+                "Left": "",
+                "Right": "",
+                "Logic": 0
+            },
+            {
+                "FieldName": "FSystemID.fname",
+                "Compare": "=",
+                "Value": "总账",
+                "Left": "",
+                "Right": "",
+                "Logic": 0
+            },
+            {
+                "FieldName": "FACCOUNTID.FNumber",
+                "Compare": "=",
+                "Value": "6403",
+                "Left": "",
+                "Right": "",
+                "Logic": 0
+            }
+        ],
+        "limit": 0,
+        "FieldKeys": "FVOUCHERID,FDate,FYEAR,FPERIOD,FVOUCHERGROUPNO,FEXPLANATION,FACCOUNTID,FACCOUNTID.FNumber,FACCOUNTID.FName,FACCOUNTID.ffullname,FCURRENCYID.fname,FAMOUNTFOR,FDEBIT,FCREDIT,FAccountBookID.fname,FSystemID.fname,FSourceBillKey.fname"
+    }
+}
 # # 凭证查询表发送请求
 VoucherResponse = requests.post(f"{K3HOST}{k3BillQueryAPI}",
                                 json=Voucher,
@@ -408,4 +408,6 @@ RevenueCostResponse = requests.post(f"{K3HOST}{K3GetSysReportDataAPI}", json=Rev
 Voucher = {"FNumber": "914"}
 VoucherResponse = requests.post(f"{K3HOST}{k3BillQueryAPI}", json=Voucher, cookies=k3req.cookies)
 
-['标准应收单', 'AR02319145', '2025-01-05', '深圳市创客工场科技有限公司', '1', '1', 'XTOOL天猫旗舰店', '人民币', '深圳市创客工场科技有限公司', '钟志豪', 'P5010341', 'xTool F1 Ultra 激光雕刻机-美标', 'xTool F1 Ultra 激光雕刻机-美标', 'Pcs', '1', '产成品', '', '人民币', '25890.07', '22911.57', '22911.57', '2978.5', '1', '22911.57', '']
+['标准应收单', 'AR02319145', '2025-01-05', '深圳市创客工场科技有限公司', '1', '1', 'XTOOL天猫旗舰店', '人民币',
+ '深圳市创客工场科技有限公司', '钟志豪', 'P5010341', 'xTool F1 Ultra 激光雕刻机-美标', 'xTool F1 Ultra 激光雕刻机-美标',
+ 'Pcs', '1', '产成品', '', '人民币', '25890.07', '22911.57', '22911.57', '2978.5', '1', '22911.57', '']
