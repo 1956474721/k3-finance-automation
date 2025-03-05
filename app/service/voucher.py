@@ -6,6 +6,7 @@ from datetime import datetime
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
+from app.utils.date_utils import DateUtil
 
 k3_bill_query_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.BillQuery.common.kdsvc"
 
@@ -65,9 +66,8 @@ class Voucher(BaseK3):
         self._starrocks_writer(csv_format_data)
 
     def _data_transformer(self, json_data):
-        time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         sep: str = self.column_separator
-        time_suffix = f"{sep}{time_str}"
+        time_suffix = f"{sep}{DateUtil.get_now_datetime()}"
 
         csv_generator = (
             sep.join(str(v) for v in item.values()) + time_suffix

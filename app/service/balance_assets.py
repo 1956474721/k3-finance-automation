@@ -6,6 +6,7 @@ from typing import List
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
+from app.utils.date_utils import DateUtil
 
 k3_data_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.GetSysReportData.common.kdsvc"
 
@@ -85,13 +86,11 @@ class BalanceAssets(BaseK3):
         result: dict = json_data["Result"]
         rows: List[List] = result["Rows"]
 
-        insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
         # 最后三个字段在数据库是float类型,但是请求的k3数据有空字符串,因此要额外处理
         # 这里不能用逗号分割,因为文本里面本身会存在逗号
 
         sep: str = self.column_separator
-        time_suffix = f"{sep}{insert_datetime}"
+        time_suffix = f"{sep}{DateUtil.get_now_datetime()}"
 
         data = []
         for row in rows:

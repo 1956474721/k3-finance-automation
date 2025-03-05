@@ -6,7 +6,6 @@ from app.exception.exceptions import StarrocksException
 
 
 class StreamLoader:
-
     @staticmethod
     def save_2_starrocks(table_name: str, header: dict, data: list):
         username = starrocks_info["username"]

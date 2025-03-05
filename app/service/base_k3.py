@@ -6,7 +6,7 @@ import requests
 
 class BaseK3(ABC):
     def __init__(self):
-        self.column_separator: str ="|_|"
+        self.column_separator: str = "|_|"
         self.params: dict = None
 
     @abstractmethod

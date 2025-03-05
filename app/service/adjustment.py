@@ -5,6 +5,7 @@ from datetime import datetime
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
+from app.utils.date_utils import DateUtil
 
 k3_bill_query_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.BillQuery.common.kdsvc"
 
@@ -22,7 +23,10 @@ class Adjustment(BaseK3):
                 "FieldKeys": "FID,FEntity_FEntryID,FBillNo,FBILLTYPEID.fname,FDATE,FBUSINESSTYPE.FCaption,FACCTORGID.FNUMBER,FACCTORGNAME,FMATERIALID.FNUMBER,FMATERIALNAME,FMATERIALMODEL,FMATERIALTYPE,FCURRENCYID.FNAME,FADJUSTMENTAMOUNT,FADJUSTMENTREASON,FSTOCKID.FNAME,FLOT.FNUMBER",
                 "limit": 0,
                 "FilterString": [
-                    {"FieldName": "FDate", "Compare": compare, "Value": value, "Left": "", "Right": "", "Logic": 0}]
+                    {
+                        "FieldName": "FDate", "Compare": compare, "Value": value, "Left": "", "Right": "", "Logic": 0
+                    }
+                ]
             }
         }
 
@@ -32,9 +36,8 @@ class Adjustment(BaseK3):
         self._starrocks_writer(csv_format_data)
 
     def _data_transformer(self, json_data):
-        insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         sep: str = self.column_separator
-        time_suffix = f"{sep}{insert_datetime}"
+        time_suffix = f"{sep}{DateUtil.get_now_datetime()}"
 
         csv_generator = (
             sep.join(str(v) for v in item.values()) + time_suffix

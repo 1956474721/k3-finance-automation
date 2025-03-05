@@ -5,6 +5,7 @@ from datetime import datetime
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
+from app.utils.date_utils import DateUtil
 
 k3_bill_query_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.BillQuery.common.kdsvc"
 
@@ -47,8 +48,8 @@ class Supplier(BaseK3):
             i["FShortName"] = i["FShortName"].strip()
 
         sep: str = self.column_separator
-        insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        time_suffix = f"{sep}{insert_datetime}"
+
+        time_suffix = f"{sep}{DateUtil.get_now_datetime()}"
 
         csv_format_data = "\n".join(
             (
