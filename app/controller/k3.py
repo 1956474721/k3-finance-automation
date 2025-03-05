@@ -17,6 +17,7 @@ k3_router = APIRouter()
 
 # todo 日志.更详细的异常捕获和错误码制定
 # todo 日期参数合法性校验
+# todo 当前调用不频繁业务场景总体不需要太多优化.后续可以优化成异步
 @k3_router.post("/revenue", response_model=ResponseModel)
 def revenue(arg: RevenueRequest):
     """
