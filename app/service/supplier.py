@@ -19,6 +19,8 @@ class Supplier(BaseK3):
     """
 
     def __init__(self, filter_str: str = ""):
+        super().__init__()
+        self.column_separator = "|"
         self.params = {
             "data": {
                 "FormId": "BD_SUPPLIER",
@@ -28,20 +30,11 @@ class Supplier(BaseK3):
         }
 
     def execute(self):
-        self._main()
-
-    def _main(self):
-        json_data = self._k3_request()
+        json_data = self._k3_request(k3_bill_query_url)
         csv_format_data = self._data_transformer(json_data)
         self._starrocks_writer(csv_format_data)
 
-    def _k3_request(self):
-        resp = requests.post(k3_bill_query_url, json=self.params, cookies=cookie_manager.get_cookie())
-        fetch_json = resp.json()
-        return fetch_json
-
     def _data_transformer(self, json_data):
-        insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         for i in json_data:
             audit_date = i["FAuditDate"]
@@ -58,11 +51,15 @@ class Supplier(BaseK3):
 
             i["FShortName"] = i["FShortName"].strip()
 
+        sep: str = self.column_separator
+        insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        time_suffix = f"{sep}{insert_datetime}"
+
         csv_format_data = "\n".join(
-            [
-                "|".join([str(i) for i in row.values()]) + f"|{insert_datetime}"
+            (
+                sep.join(str(i) for i in row.values()) + time_suffix
                 for row in json_data
-            ]
+            )
         )
         return csv_format_data
 
@@ -70,7 +67,7 @@ class Supplier(BaseK3):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': '|',
+            'column_separator': self.column_separator,
             'columns': supplier_cols_str
         }
 

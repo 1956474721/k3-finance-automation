@@ -1,10 +1,8 @@
-import requests
 import random
 import time
 from datetime import datetime
 from typing import List
 
-from app.k3.cookie_manager import cookie_manager
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
@@ -20,6 +18,8 @@ class BalanceAssets(BaseK3):
     """
 
     def __init__(self, start_period: str = "1", end_period: str = "1", year: int = datetime.now().year):
+        super().__init__()
+        self.column_separator: str = "_="
         self.params = {
             "parameters": [
                 "BHR_gl_rpt_BalanceAssets",
@@ -80,17 +80,9 @@ class BalanceAssets(BaseK3):
         }
 
     def execute(self):
-        self._main()
-
-    def _main(self):
-        json_data = self._k3_request()
+        json_data = self._k3_request(k3_data_url)
         csv_format_data = self._data_transformer(json_data)
         self._starrocks_writer(csv_format_data)
-
-    def _k3_request(self):
-        resp = requests.post(k3_data_url, json=self.params, cookies=cookie_manager.get_cookie())
-        fetch_json = resp.json()
-        return fetch_json
 
     def _data_transformer(self, json_data):
         result: dict = json_data["Result"]
@@ -100,6 +92,10 @@ class BalanceAssets(BaseK3):
 
         # 最后三个字段在数据库是float类型,但是请求的k3数据有空字符串,因此要额外处理
         # 这里不能用逗号分割,因为文本里面本身会存在逗号
+
+        sep: str = self.column_separator
+        time_suffix = f"{sep}{insert_datetime}"
+
         data = []
         for row in rows:
             length = len(row) - 3
@@ -107,7 +103,7 @@ class BalanceAssets(BaseK3):
                 index = length + i
                 item = row[index]
                 row[index] = str(0 if item == "" else float(item))
-            data.append("_=".join(row) + f"_={insert_datetime}")
+            data.append(sep.join(row) + time_suffix)
 
         csv_format_data = "\n".join(data)
         return csv_format_data
@@ -116,7 +112,7 @@ class BalanceAssets(BaseK3):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': '_=',
+            'column_separator': self.column_separator,
             'columns': balance_assets_cols_str
         }
 

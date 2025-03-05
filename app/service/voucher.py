@@ -20,6 +20,7 @@ class Voucher(BaseK3):
     """
 
     def __init__(self, period: int = 1, year: int = datetime.now().year):
+        super().__init__()
         self.params = {
             "data": {
                 "FormId": "GL_VOUCHER",
@@ -63,23 +64,17 @@ class Voucher(BaseK3):
         }
 
     def execute(self):
-        self._main()
-
-    def _main(self):
-        json_data = self._k3_request()
+        json_data = self._k3_request(k3_bill_query_url)
         csv_format_data = self._data_transformer(json_data)
         self._starrocks_writer(csv_format_data)
 
-    def _k3_request(self):
-        resp = requests.post(k3_bill_query_url, json=self.params, cookies=cookie_manager.get_cookie())
-        fetch_json = resp.json()
-        return fetch_json
-
     def _data_transformer(self, json_data):
         time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        sep: str = self.column_separator
+        time_suffix = f"{sep}{time_str}"
 
         csv_generator = (
-            ",".join(str(v) for v in item.values()) + f",{time_str}"
+            sep.join(str(v) for v in item.values()) + time_suffix
             for item in json_data
         )
 
@@ -90,7 +85,7 @@ class Voucher(BaseK3):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': ',',
+            'column_separator': self.column_separator,
             'columns': voucher_col_str
         }
 

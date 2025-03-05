@@ -1,9 +1,7 @@
-import requests
 import random
 import time
 from datetime import datetime
 
-from app.k3.cookie_manager import cookie_manager
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
@@ -19,6 +17,8 @@ class Adjustment(BaseK3):
     """
 
     def __init__(self, compare: str = "92", value: str = ""):
+        super().__init__()
+        self.column_separator: str = "|"
         self.params = {
             "data": {
                 "FormId": "HS_AdjustmentBill",
@@ -30,23 +30,16 @@ class Adjustment(BaseK3):
         }
 
     def execute(self):
-        self._main()
-
-    def _main(self):
-        json_data = self._k3_request()
+        json_data = self._k3_request(k3_bill_query_url)
         csv_format_data = self._data_transformer(json_data)
         self._starrocks_writer(csv_format_data)
 
-    def _k3_request(self):
-        resp = requests.post(k3_bill_query_url, json=self.params, cookies=cookie_manager.get_cookie())
-        fetch_json = resp.json()
-        return fetch_json
-
     def _data_transformer(self, json_data):
         insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        time_suffix = f"{self.column_separator}{insert_datetime}"
 
         csv_generator = (
-            "|".join(str(v) for v in item.values()) + f"|{insert_datetime}"
+            self.column_separator.join(str(v) for v in item.values()) + time_suffix
             for item in json_data
         )
 
@@ -57,7 +50,7 @@ class Adjustment(BaseK3):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': '|',
+            'column_separator': self.column_separator,
             'columns': adjustment_cols_str
         }
 

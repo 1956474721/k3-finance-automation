@@ -1,11 +1,9 @@
-import requests
 import random
 import time
 
 from datetime import datetime
 from typing import List
 
-from app.k3.cookie_manager import cookie_manager
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
@@ -26,6 +24,7 @@ class IncomeCostMultiLedger(BaseK3):
         :param begin_date:
         :param end_date:
         """
+        super().__init__()
 
         self.params = {
             "parameters": [
@@ -71,31 +70,30 @@ class IncomeCostMultiLedger(BaseK3):
         }
 
     def execute(self):
-        self._main()
-
-    def _main(self):
-        json_data = self._k3_request()
+        json_data = self._k3_request(k3_data_url)
         csv_format_data = self._data_transformer(json_data)
         self._starrocks_writer(csv_format_data)
-
-    def _k3_request(self):
-        resp = requests.post(k3_data_url, json=self.params, cookies=cookie_manager.get_cookie())
-        fetch_json = resp.json()
-        return fetch_json
 
     def _data_transformer(self, json_data):
         result: dict = json_data["Result"]
         rows: List[List] = result["Rows"]
-        time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-        csv_format_data = "\n".join([",".join(map(str, row)) + f",{time_str}" for row in rows])
+        time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        sep: str = self.column_separator
+        time_suffix = f"{sep}{time_str}"
+
+        csv_format_data = "\n".join(
+            f"{sep.join(str(x) for x in row)}{time_suffix}"
+            for row in rows
+        )
+
         return csv_format_data
 
     def _starrocks_writer(self, csv_format_data: list):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': ',',
+            'column_separator': self.column_separator,
             'columns': income_cost_multi_ledger_cols_str
         }
 

@@ -1,7 +1,7 @@
 import traceback
-from typing import Union, Optional
+from typing import Optional
 
-from fastapi import APIRouter, Body
+from fastapi import APIRouter
 
 from app.const.error_codes import ErrorCodes
 from app.models.requests import RevenueRequest, VoucherRequest, BalanceAssetsRequest, SupplierRequest, AdjustmentRequest
@@ -17,6 +17,8 @@ k3_router = APIRouter()
 
 # todo 日志.更详细的异常捕获和错误码制定
 # todo 日期参数合法性校验
+# todo 当前调用不频繁业务场景总体不需要太多优化.后续可以优化成异步
+# todo 写入starrocks是用手动拼接成csv格式写入,后续要优化成使用csv库和StringIO来处理
 @k3_router.post("/revenue", response_model=ResponseModel)
 def revenue(arg: RevenueRequest):
     """
