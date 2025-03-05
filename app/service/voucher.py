@@ -20,7 +20,7 @@ class Voucher(BaseK3):
     """
 
     def __init__(self, period: int = 1, year: int = datetime.now().year):
-        self.column_separator = ","
+        super().__init__()
         self.params = {
             "data": {
                 "FormId": "GL_VOUCHER",
@@ -64,14 +64,9 @@ class Voucher(BaseK3):
         }
 
     def execute(self):
-        json_data = self._k3_request()
+        json_data = self._k3_request(k3_bill_query_url)
         csv_format_data = self._data_transformer(json_data)
         self._starrocks_writer(csv_format_data)
-
-    def _k3_request(self):
-        resp = requests.post(k3_bill_query_url, json=self.params, cookies=cookie_manager.get_cookie())
-        fetch_json = resp.json()
-        return fetch_json
 
     def _data_transformer(self, json_data):
         time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
