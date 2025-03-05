@@ -63,9 +63,6 @@ class Voucher(BaseK3):
         }
 
     def execute(self):
-        self._main()
-
-    def _main(self):
         json_data = self._k3_request()
         csv_format_data = self._data_transformer(json_data)
         self._starrocks_writer(csv_format_data)
