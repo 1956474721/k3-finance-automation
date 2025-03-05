@@ -1,13 +1,14 @@
 import requests
 import random
 import time
+
 from datetime import datetime
 from typing import List
 
 from app.k3.cookie_manager import cookie_manager
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
-from app.service.BaseCls import BaseK3
+from app.service.base_k3 import BaseK3
 
 income_cost_multi_ledger_cols_str: str = "f_bill_no,f_detail_no,f_sku,f_date,f_bill_type,f_period,f_quarter,f_customer_name,f_currency_name,f_sale_org,f_salesperson,f_product_name,f_product_description,f_price_unit,f_price_quantity,f_sku_category,f_plat_order_no,f_book_currency_name,f_ori_tax_revenue,f_ori_revenue,f_book_revenue,f_ori_tax,f_to_cny_rate,f_cny_revenue,f_cny_cost,insert_datetime"
 k3_data_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.GetSysReportData.common.kdsvc"
@@ -68,6 +69,8 @@ class IncomeCostMultiLedger(BaseK3):
                 }
             ]
         }
+
+    def execute(self):
         self._main()
 
     def _main(self):
@@ -97,7 +100,3 @@ class IncomeCostMultiLedger(BaseK3):
         }
 
         StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)
-
-
-# if __name__ == '__main__':
-#     client = IncomeCostMultiLedger("2025-01-05 00:00:00", "2025-01-05 00:00:00")

@@ -14,6 +14,7 @@ class StreamLoader:
         url = get_starrocks_url(table_name)
 
         response = requests.put(url, headers=header, auth=HTTPBasicAuth(username, pwd), data=data)
+
         print(response.status_code)
         print(response.json())
         print(response.reason)

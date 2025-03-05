@@ -7,7 +7,7 @@ from datetime import datetime
 from app.k3.cookie_manager import cookie_manager
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
-from app.service.BaseCls import BaseK3
+from app.service.base_k3 import BaseK3
 
 k3_bill_query_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.BillQuery.common.kdsvc"
 voucher_col_str = "f_id,f_entry_id,f_date,f_voucher_group_no,f_account_id,f_year,f_period,f_explanation,f_account_name,f_currency,f_amount,f_debit,f_credit,f_account_book,f_bill_source,f_from_system,insert_datetime"
@@ -61,6 +61,8 @@ class Voucher(BaseK3):
                 "FieldKeys": "FVOUCHERID,FEntity_FEntryID,FDate,FVOUCHERGROUPNO,FACCOUNTID.FNumber,FYEAR,FPERIOD,FEXPLANATION,FACCOUNTID.ffullname,FCURRENCYID.fname,FAMOUNTFOR,FDEBIT,FCREDIT,FAccountBookID.fname,FSystemID.fname,FSourceBillKey.fname"
             }
         }
+
+    def execute(self):
         self._main()
 
     def _main(self):
