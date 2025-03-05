@@ -8,6 +8,8 @@ class BaseK3(ABC):
     def __init__(self):
         self.column_separator: str = "|_|"
         self.params: dict = None
+        self.start_row: int = 1
+        self.limit: int = 10000
 
     @abstractmethod
     def execute(self):

@@ -30,6 +30,8 @@ class IncomeCostMultiLedger(BaseK3):
                 "BHR_RevenueCostReport",
                 {
                     "FieldKeys": "FBILLNO,MXFSEQ,FMANUMBER,FDATE,FDJLX,FQJ,FJD,FCUSTNAME,FCURNAME,FSALORGNAME,FXSY,FMANAME,FWLSM,FJJDW,FPRICEQTY,FMALB,FPTDH,FBWBNAME,FJSHJ,FBHSJE,FBHSJEBWB,FSE,FNOWAVGHL,FCNYBHSJE,FJTZCBRMB",
+                    "StartRow": self.start_row,
+                    "Limit": self.limit,
                     "Model": {
                         "F_BHR_BEGINDATE": begin_date,  # "2025-01-05 00:00:00"
                         "F_BHR_ENDDATE": end_date,  # "2025-01-05 00:00:00"
@@ -71,7 +73,16 @@ class IncomeCostMultiLedger(BaseK3):
     def execute(self):
         json_data = self._k3_request(k3_data_url)
         csv_format_data = self._data_transformer(json_data)
-        self._starrocks_writer(csv_format_data)
+
+        result: dict = json_data["Result"]
+        row_count = result["RowCount"]
+        # self._starrocks_writer(csv_format_data)
+        pages = paginate(row_count)
+        for start_row in pages:
+            self.start_row=start_row
+            json_data=self._k3_request(k3_data_url)
+            csv_format_data = self._data_transformer(json_data)
+            # self._starrocks_writer(csv_format_data)
 
     def _data_transformer(self, json_data):
         result: dict = json_data["Result"]
@@ -96,3 +107,15 @@ class IncomeCostMultiLedger(BaseK3):
         }
         table_name: str = "fin_k3_revenue_cost_report"
         StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)
+
+def paginate(row_count):
+    limit = 1000
+    start_row = 1
+    start_rows = []
+    while start_row < row_count:
+        end_row = min(start_row + limit, row_count)
+        # 这里可以进行具体的数据处理操作，例如打印当前页信息
+        print(f"当前页: start_row={start_row}, end_row={end_row}")
+        start_rows.append(start_row)
+        start_row = end_row
+    return start_rows
