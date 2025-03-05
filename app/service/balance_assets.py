@@ -20,6 +20,7 @@ class BalanceAssets(BaseK3):
     """
 
     def __init__(self, start_period: str = "1", end_period: str = "1", year: int = datetime.now().year):
+        self.column_separator: str = "_="
         self.params = {
             "parameters": [
                 "BHR_gl_rpt_BalanceAssets",
@@ -104,7 +105,7 @@ class BalanceAssets(BaseK3):
                 index = length + i
                 item = row[index]
                 row[index] = str(0 if item == "" else float(item))
-            data.append("_=".join(row) + f"_={insert_datetime}")
+            data.append(self.column_separator.join(row) + f"{self.column_separator}{insert_datetime}")
 
         csv_format_data = "\n".join(data)
         return csv_format_data
@@ -113,7 +114,7 @@ class BalanceAssets(BaseK3):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': '_=',
+            'column_separator': self.column_separator,
             'columns': balance_assets_cols_str
         }
 

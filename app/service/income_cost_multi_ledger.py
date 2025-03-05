@@ -26,6 +26,7 @@ class IncomeCostMultiLedger(BaseK3):
         :param begin_date:
         :param end_date:
         """
+        self.column_separator = ","
 
         self.params = {
             "parameters": [
@@ -85,14 +86,19 @@ class IncomeCostMultiLedger(BaseK3):
         rows: List[List] = result["Rows"]
         time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-        csv_format_data = "\n".join([",".join(map(str, row)) + f",{time_str}" for row in rows])
+        csv_format_data = "\n".join(
+            [
+                self.column_separator.join(map(str, row)) + f"{self.column_separator}{time_str}"
+                for row in rows
+            ]
+        )
         return csv_format_data
 
     def _starrocks_writer(self, csv_format_data: list):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': ',',
+            'column_separator': self.column_separator,
             'columns': income_cost_multi_ledger_cols_str
         }
 

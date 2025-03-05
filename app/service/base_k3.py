@@ -17,4 +17,3 @@ class BaseK3(ABC):
     @abstractmethod
     def _starrocks_writer(self, csv_format_data: list):
         pass
-

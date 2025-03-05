@@ -19,6 +19,7 @@ class Adjustment(BaseK3):
     """
 
     def __init__(self, compare: str = "92", value: str = ""):
+        self.column_separator: str = "|"
         self.params = {
             "data": {
                 "FormId": "HS_AdjustmentBill",
@@ -43,7 +44,7 @@ class Adjustment(BaseK3):
         insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         csv_generator = (
-            "|".join(str(v) for v in item.values()) + f"|{insert_datetime}"
+            self.column_separator.join(str(v) for v in item.values()) + f"{self.column_separator}{insert_datetime}"
             for item in json_data
         )
 
@@ -54,7 +55,7 @@ class Adjustment(BaseK3):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': '|',
+            'column_separator': self.column_separator,
             'columns': adjustment_cols_str
         }
 

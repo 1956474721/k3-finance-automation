@@ -20,6 +20,7 @@ class Voucher(BaseK3):
     """
 
     def __init__(self, period: int = 1, year: int = datetime.now().year):
+        self.column_separator = ","
         self.params = {
             "data": {
                 "FormId": "GL_VOUCHER",
@@ -76,7 +77,7 @@ class Voucher(BaseK3):
         time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         csv_generator = (
-            ",".join(str(v) for v in item.values()) + f",{time_str}"
+            self.column_separator.join(str(v) for v in item.values()) + f"{self.column_separator}{time_str}"
             for item in json_data
         )
 
@@ -87,7 +88,7 @@ class Voucher(BaseK3):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': ',',
+            'column_separator': self.column_separator,
             'columns': voucher_col_str
         }
 

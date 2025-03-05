@@ -19,6 +19,7 @@ class Supplier(BaseK3):
     """
 
     def __init__(self, filter_str: str = ""):
+        self.column_separator = "|"
         self.params = {
             "data": {
                 "FormId": "BD_SUPPLIER",
@@ -57,7 +58,7 @@ class Supplier(BaseK3):
 
         csv_format_data = "\n".join(
             [
-                "|".join([str(i) for i in row.values()]) + f"|{insert_datetime}"
+                self.column_separator.join([str(i) for i in row.values()]) + f"{self.column_separator}{insert_datetime}"
                 for row in json_data
             ]
         )
@@ -67,7 +68,7 @@ class Supplier(BaseK3):
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
-            'column_separator': '|',
+            'column_separator': self.column_separator,
             'columns': supplier_cols_str
         }
 
