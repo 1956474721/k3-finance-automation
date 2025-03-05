@@ -92,6 +92,10 @@ class BalanceAssets(BaseK3):
 
         # 最后三个字段在数据库是float类型,但是请求的k3数据有空字符串,因此要额外处理
         # 这里不能用逗号分割,因为文本里面本身会存在逗号
+
+        sep: str = self.column_separator
+        time_suffix = f"{sep}{insert_datetime}"
+
         data = []
         for row in rows:
             length = len(row) - 3
@@ -99,7 +103,7 @@ class BalanceAssets(BaseK3):
                 index = length + i
                 item = row[index]
                 row[index] = str(0 if item == "" else float(item))
-            data.append(self.column_separator.join(row) + f"{self.column_separator}{insert_datetime}")
+            data.append(sep.join(row) + time_suffix)
 
         csv_format_data = "\n".join(data)
         return csv_format_data

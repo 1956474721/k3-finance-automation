@@ -36,9 +36,10 @@ class Adjustment(BaseK3):
 
     def _data_transformer(self, json_data):
         insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        time_suffix = f"{self.column_separator}{insert_datetime}"
 
         csv_generator = (
-            self.column_separator.join(str(v) for v in item.values()) + f"{self.column_separator}{insert_datetime}"
+            self.column_separator.join(str(v) for v in item.values()) + time_suffix
             for item in json_data
         )
 

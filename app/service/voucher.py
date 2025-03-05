@@ -70,9 +70,11 @@ class Voucher(BaseK3):
 
     def _data_transformer(self, json_data):
         time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        sep: str = self.column_separator
+        time_suffix = f"{sep}{time_str}"
 
         csv_generator = (
-            self.column_separator.join(str(v) for v in item.values()) + f"{self.column_separator}{time_str}"
+            sep.join(str(v) for v in item.values()) + time_suffix
             for item in json_data
         )
 

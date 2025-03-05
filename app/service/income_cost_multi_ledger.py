@@ -77,14 +77,16 @@ class IncomeCostMultiLedger(BaseK3):
     def _data_transformer(self, json_data):
         result: dict = json_data["Result"]
         rows: List[List] = result["Rows"]
+
         time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        sep: str = self.column_separator
+        time_suffix = f"{sep}{time_str}"
 
         csv_format_data = "\n".join(
-            [
-                self.column_separator.join(map(str, row)) + f"{self.column_separator}{time_str}"
-                for row in rows
-            ]
+            f"{sep.join(str(x) for x in row)}{time_suffix}"
+            for row in rows
         )
+
         return csv_format_data
 
     def _starrocks_writer(self, csv_format_data: list):

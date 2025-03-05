@@ -35,7 +35,6 @@ class Supplier(BaseK3):
         self._starrocks_writer(csv_format_data)
 
     def _data_transformer(self, json_data):
-        insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         for i in json_data:
             audit_date = i["FAuditDate"]
@@ -52,11 +51,15 @@ class Supplier(BaseK3):
 
             i["FShortName"] = i["FShortName"].strip()
 
+        sep: str = self.column_separator
+        insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        time_suffix = f"{sep}{insert_datetime}"
+
         csv_format_data = "\n".join(
-            [
-                self.column_separator.join([str(i) for i in row.values()]) + f"{self.column_separator}{insert_datetime}"
+            (
+                sep.join(str(i) for i in row.values()) + time_suffix
                 for row in json_data
-            ]
+            )
         )
         return csv_format_data
 
