@@ -7,9 +7,7 @@ from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
 
-balance_assets_cols_str: str = "f_account_book,f_org,f_period,f_entry_id,f_account_currency,f_account_name,f_account_fullname,f_flex_no,f_flex_name,f_currency,f_end_balance_rmb,f_end_balance_rmb1,f_end_balance_usd,f_end_balance_usd1,insert_datetime"
 k3_data_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.GetSysReportData.common.kdsvc"
-table_name = "fin_k3_balance_assets"
 
 
 class BalanceAssets(BaseK3):
@@ -19,7 +17,6 @@ class BalanceAssets(BaseK3):
 
     def __init__(self, start_period: str = "1", end_period: str = "1", year: int = datetime.now().year):
         super().__init__()
-        self.column_separator: str = "_="
         self.params = {
             "parameters": [
                 "BHR_gl_rpt_BalanceAssets",
@@ -109,11 +106,12 @@ class BalanceAssets(BaseK3):
         return csv_format_data
 
     def _starrocks_writer(self, csv_format_data: list):
+        balance_assets_cols_str: str = "f_account_book,f_org,f_period,f_entry_id,f_account_currency,f_account_name,f_account_fullname,f_flex_no,f_flex_name,f_currency,f_end_balance_rmb,f_end_balance_rmb1,f_end_balance_usd,f_end_balance_usd1,insert_datetime"
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
             'column_separator': self.column_separator,
             'columns': balance_assets_cols_str
         }
-
+        table_name = "fin_k3_balance_assets"
         StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)

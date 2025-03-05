@@ -1,17 +1,13 @@
-import requests
 import random
 import time
 
 from datetime import datetime
 
-from app.k3.cookie_manager import cookie_manager
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
 
 k3_bill_query_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.BillQuery.common.kdsvc"
-voucher_col_str = "f_id,f_entry_id,f_date,f_voucher_group_no,f_account_id,f_year,f_period,f_explanation,f_account_name,f_currency,f_amount,f_debit,f_credit,f_account_book,f_bill_source,f_from_system,insert_datetime"
-table_name: str = "fin_k3_voucher"
 
 
 class Voucher(BaseK3):
@@ -82,11 +78,12 @@ class Voucher(BaseK3):
         return csv_format_data
 
     def _starrocks_writer(self, csv_format_data: list):
+        voucher_col_str = "f_id,f_entry_id,f_date,f_voucher_group_no,f_account_id,f_year,f_period,f_explanation,f_account_name,f_currency,f_amount,f_debit,f_credit,f_account_book,f_bill_source,f_from_system,insert_datetime"
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
             'column_separator': self.column_separator,
             'columns': voucher_col_str
         }
-
+        table_name: str = "fin_k3_voucher"
         StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)

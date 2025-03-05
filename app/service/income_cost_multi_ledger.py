@@ -8,9 +8,7 @@ from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
 
-income_cost_multi_ledger_cols_str: str = "f_bill_no,f_detail_no,f_sku,f_date,f_bill_type,f_period,f_quarter,f_customer_name,f_currency_name,f_sale_org,f_salesperson,f_product_name,f_product_description,f_price_unit,f_price_quantity,f_sku_category,f_plat_order_no,f_book_currency_name,f_ori_tax_revenue,f_ori_revenue,f_book_revenue,f_ori_tax,f_to_cny_rate,f_cny_revenue,f_cny_cost,insert_datetime"
 k3_data_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.GetSysReportData.common.kdsvc"
-table_name = "fin_k3_revenue_cost_report"
 
 
 class IncomeCostMultiLedger(BaseK3):
@@ -94,7 +92,7 @@ class IncomeCostMultiLedger(BaseK3):
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
             'column_separator': self.column_separator,
-            'columns': income_cost_multi_ledger_cols_str
+            'columns': "f_bill_no,f_detail_no,f_sku,f_date,f_bill_type,f_period,f_quarter,f_customer_name,f_currency_name,f_sale_org,f_salesperson,f_product_name,f_product_description,f_price_unit,f_price_quantity,f_sku_category,f_plat_order_no,f_book_currency_name,f_ori_tax_revenue,f_ori_revenue,f_book_revenue,f_ori_tax,f_to_cny_rate,f_cny_revenue,f_cny_cost,insert_datetime"
         }
-
+        table_name: str = "fin_k3_revenue_cost_report"
         StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)
