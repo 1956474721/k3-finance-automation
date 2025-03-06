@@ -1,8 +1,8 @@
+import math
 import random
 import time
 
-from datetime import datetime
-from typing import List
+from typing import List, Union, Dict
 
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
@@ -17,24 +17,29 @@ class IncomeCostMultiLedger(BaseK3):
     收入成本表&多账簿查询
     """
 
-    def __init__(self, begin_date: str, end_date: str):
+    def __init__(self, begin_date: str, end_date: str, start_index: int = 1, limit: int = 10000):
         """
         收入成本表&多账簿查询API
         :param begin_date:
         :param end_date:
         """
         super().__init__()
+        self.start_index = start_index
+        self.limit: int = limit
+        self.begin_date: str = begin_date
+        self.end_date: str = end_date
 
-        self.params = {
+    def get_params(self):
+        return {
             "parameters": [
                 "BHR_RevenueCostReport",
                 {
                     "FieldKeys": "FBILLNO,MXFSEQ,FMANUMBER,FDATE,FDJLX,FQJ,FJD,FCUSTNAME,FCURNAME,FSALORGNAME,FXSY,FMANAME,FWLSM,FJJDW,FPRICEQTY,FMALB,FPTDH,FBWBNAME,FJSHJ,FBHSJE,FBHSJEBWB,FSE,FNOWAVGHL,FCNYBHSJE,FJTZCBRMB",
-                    "StartRow": self.start_row,
+                    "StartRow": self.start_index,
                     "Limit": self.limit,
                     "Model": {
-                        "F_BHR_BEGINDATE": begin_date,  # "2025-01-05 00:00:00"
-                        "F_BHR_ENDDATE": end_date,  # "2025-01-05 00:00:00"
+                        "F_BHR_BEGINDATE": self.begin_date,  # "2025-01-05 00:00:00"
+                        "F_BHR_ENDDATE": self.end_date,  # "2025-01-05 00:00:00"
                         "F_BHR_OrgIds": [
                             {"FNumber": "100"},
                             {"FNumber": "200"},
@@ -71,29 +76,46 @@ class IncomeCostMultiLedger(BaseK3):
         }
 
     def execute(self):
-        json_data = self._k3_request(k3_data_url)
-        csv_format_data = self._data_transformer(json_data)
+        def __execute() -> (int, int):
+            json_data = self._k3_request(k3_data_url)
+            result: dict = json_data["Result"]
+            row_count = result["RowCount"]
+            rows: List[List] = result["Rows"]
 
-        result: dict = json_data["Result"]
-        row_count = result["RowCount"]
-        # self._starrocks_writer(csv_format_data)
-        pages = paginate(row_count)
-        for start_row in pages:
-            self.start_row=start_row
-            json_data=self._k3_request(k3_data_url)
-            csv_format_data = self._data_transformer(json_data)
-            # self._starrocks_writer(csv_format_data)
+            csv_format_data = self._data_transformer(rows)
+            self._starrocks_writer(csv_format_data)
 
-    def _data_transformer(self, json_data):
-        result: dict = json_data["Result"]
-        rows: List[List] = result["Rows"]
+            data_len = len(rows)
+            return data_len, row_count
 
+        total_processed = 0
+        while True:
+            try:
+                # 动态获取参数并请求
+                write_count, total_count = __execute()
+
+                # 无数据时退出
+                if write_count == 0 or write_count == total_count:
+                    break
+
+                # 更新状态
+                total_processed += write_count
+                self.start_index += write_count
+
+                # 动态终止条件
+                if total_processed >= total_count:
+                    break
+
+            except Exception as e:
+                break
+
+    def _data_transformer(self, list_data: Union[List[List] | List[Dict]]):
         sep: str = self.column_separator
         time_suffix = f"{sep}{DateUtil.get_now_datetime()}"
 
         csv_format_data = "\n".join(
             f"{sep.join(str(x) for x in row)}{time_suffix}"
-            for row in rows
+            for row in list_data
         )
 
         return csv_format_data
@@ -107,15 +129,3 @@ class IncomeCostMultiLedger(BaseK3):
         }
         table_name: str = "fin_k3_revenue_cost_report"
         StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)
-
-def paginate(row_count):
-    limit = 1000
-    start_row = 1
-    start_rows = []
-    while start_row < row_count:
-        end_row = min(start_row + limit, row_count)
-        # 这里可以进行具体的数据处理操作，例如打印当前页信息
-        print(f"当前页: start_row={start_row}, end_row={end_row}")
-        start_rows.append(start_row)
-        start_row = end_row
-    return start_rows

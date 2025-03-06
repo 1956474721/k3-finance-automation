@@ -1,7 +1,7 @@
 import random
 import time
 from datetime import datetime
-from typing import List
+from typing import List, Dict
 
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
@@ -18,7 +18,12 @@ class BalanceAssets(BaseK3):
 
     def __init__(self, start_period: str = "1", end_period: str = "1", year: int = datetime.now().year):
         super().__init__()
-        self.params = {
+        self.year: int = year
+        self.start_period: str = start_period
+        self.end_period: str = end_period
+
+    def get_params(self) -> str:
+        return {
             "parameters": [
                 "BHR_gl_rpt_BalanceAssets",
                 {
@@ -64,9 +69,9 @@ class BalanceAssets(BaseK3):
                             {"FNumber": "921"},
                             {"FNumber": "922"}
                         ],
-                        "F_BHR_Year": year,
-                        "F_BHR_EndPeriod": start_period,
-                        "F_BHR_Startperiod": end_period,
+                        "F_BHR_Year": self.year,
+                        "F_BHR_EndPeriod": self.start_period,
+                        "F_BHR_Startperiod": self.end_period,
                         "F_BHR_accounts": [
                             {
                                 "FNumber": "1123"
@@ -79,13 +84,12 @@ class BalanceAssets(BaseK3):
 
     def execute(self):
         json_data = self._k3_request(k3_data_url)
-        csv_format_data = self._data_transformer(json_data)
-        self._starrocks_writer(csv_format_data)
-
-    def _data_transformer(self, json_data):
         result: dict = json_data["Result"]
         rows: List[List] = result["Rows"]
+        csv_format_data = self._data_transformer(rows)
+        self._starrocks_writer(csv_format_data)
 
+    def _data_transformer(self, rows: List[List]):
         # 最后三个字段在数据库是float类型,但是请求的k3数据有空字符串,因此要额外处理
         # 这里不能用逗号分割,因为文本里面本身会存在逗号
 

@@ -18,14 +18,18 @@ class Voucher(BaseK3):
 
     def __init__(self, period: int = 1, year: int = datetime.now().year):
         super().__init__()
-        self.params = {
+        self.period: int = period
+        self.year = year
+
+    def get_params(self) -> str:
+        return {
             "data": {
                 "FormId": "GL_VOUCHER",
                 "FilterString": [
                     {
                         "FieldName": "FPERIOD",
                         "Compare": "=",
-                        "Value": period,
+                        "Value": self.period,
                         "Left": "",
                         "Right": "",
                         "Logic": 0
@@ -33,7 +37,7 @@ class Voucher(BaseK3):
                     {
                         "FieldName": "FYEAR",
                         "Compare": "=",
-                        "Value": year,
+                        "Value": self.year,
                         "Left": "",
                         "Right": "",
                         "Logic": 0

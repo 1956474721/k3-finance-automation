@@ -17,11 +17,14 @@ class Supplier(BaseK3):
 
     def __init__(self, filter_str: str = ""):
         super().__init__()
-        self.params = {
+        self.filter_str: str = filter_str
+
+    def get_params(self) -> str:
+        return {
             "data": {
                 "FormId": "BD_SUPPLIER",
                 "FieldKeys": "FSUPPLIERID,FBaseInfo_FEntryId,FNumber,FUseOrgId,FUseOrgId.fname,FName,FShortName,FGroup.fname,F_CK_FGroup.fname,FAuditDate,FDocumentStatus",
-                "FilterString": filter_str
+                "FilterString": self.filter_str
             }
         }
 

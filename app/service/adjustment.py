@@ -17,14 +17,19 @@ class Adjustment(BaseK3):
 
     def __init__(self, compare: str = "92", value: str = ""):
         super().__init__()
-        self.params = {
+        self.compare: str = compare
+        self.value: str = value
+
+    def get_params(self) -> str:
+        return {
             "data": {
                 "FormId": "HS_AdjustmentBill",
                 "FieldKeys": "FID,FEntity_FEntryID,FBillNo,FBILLTYPEID.fname,FDATE,FBUSINESSTYPE.FCaption,FACCTORGID.FNUMBER,FACCTORGNAME,FMATERIALID.FNUMBER,FMATERIALNAME,FMATERIALMODEL,FMATERIALTYPE,FCURRENCYID.FNAME,FADJUSTMENTAMOUNT,FADJUSTMENTREASON,FSTOCKID.FNAME,FLOT.FNUMBER",
                 "limit": 0,
                 "FilterString": [
                     {
-                        "FieldName": "FDate", "Compare": compare, "Value": value, "Left": "", "Right": "", "Logic": 0
+                        "FieldName": "FDate", "Compare": self.compare, "Value": self.value, "Left": "", "Right": "",
+                        "Logic": 0
                     }
                 ]
             }
