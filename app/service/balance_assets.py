@@ -1,15 +1,14 @@
 import random
 import time
 from datetime import datetime
-from typing import List
+from typing import List, Dict
 
 from app.configs.config import k3_host
 from app.db.startrocks_stream_load import StreamLoader
 from app.service.base_k3 import BaseK3
+from app.utils.date_utils import DateUtil
 
-balance_assets_cols_str: str = "f_account_book,f_org,f_period,f_entry_id,f_account_currency,f_account_name,f_account_fullname,f_flex_no,f_flex_name,f_currency,f_end_balance_rmb,f_end_balance_rmb1,f_end_balance_usd,f_end_balance_usd1,insert_datetime"
 k3_data_url = f"{k3_host}/k3cloud/Kingdee.BOS.WebApi.ServicesStub.DynamicFormService.GetSysReportData.common.kdsvc"
-table_name = "fin_k3_balance_assets"
 
 
 class BalanceAssets(BaseK3):
@@ -19,8 +18,12 @@ class BalanceAssets(BaseK3):
 
     def __init__(self, start_period: str = "1", end_period: str = "1", year: int = datetime.now().year):
         super().__init__()
-        self.column_separator: str = "_="
-        self.params = {
+        self.year: int = year
+        self.start_period: str = start_period
+        self.end_period: str = end_period
+
+    def get_params(self) -> str:
+        return {
             "parameters": [
                 "BHR_gl_rpt_BalanceAssets",
                 {
@@ -66,9 +69,9 @@ class BalanceAssets(BaseK3):
                             {"FNumber": "921"},
                             {"FNumber": "922"}
                         ],
-                        "F_BHR_Year": year,
-                        "F_BHR_EndPeriod": start_period,
-                        "F_BHR_Startperiod": end_period,
+                        "F_BHR_Year": self.year,
+                        "F_BHR_EndPeriod": self.start_period,
+                        "F_BHR_Startperiod": self.end_period,
                         "F_BHR_accounts": [
                             {
                                 "FNumber": "1123"
@@ -81,20 +84,17 @@ class BalanceAssets(BaseK3):
 
     def execute(self):
         json_data = self._k3_request(k3_data_url)
-        csv_format_data = self._data_transformer(json_data)
-        self._starrocks_writer(csv_format_data)
-
-    def _data_transformer(self, json_data):
         result: dict = json_data["Result"]
         rows: List[List] = result["Rows"]
+        csv_format_data = self._data_transformer(rows)
+        self._starrocks_writer(csv_format_data)
 
-        insert_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
+    def _data_transformer(self, rows: List[List]):
         # 最后三个字段在数据库是float类型,但是请求的k3数据有空字符串,因此要额外处理
         # 这里不能用逗号分割,因为文本里面本身会存在逗号
 
         sep: str = self.column_separator
-        time_suffix = f"{sep}{insert_datetime}"
+        time_suffix = f"{sep}{DateUtil.get_now_datetime()}"
 
         data = []
         for row in rows:
@@ -109,11 +109,12 @@ class BalanceAssets(BaseK3):
         return csv_format_data
 
     def _starrocks_writer(self, csv_format_data: list):
+        balance_assets_cols_str: str = "f_account_book,f_org,f_period,f_entry_id,f_account_currency,f_account_name,f_account_fullname,f_flex_no,f_flex_name,f_currency,f_end_balance_rmb,f_end_balance_rmb1,f_end_balance_usd,f_end_balance_usd1,insert_datetime"
         headers = {
             'label': f"{random.randint(1, 999)}_{int(time.time())}",
             'Expect': '100-continue',
             'column_separator': self.column_separator,
             'columns': balance_assets_cols_str
         }
-
+        table_name = "fin_k3_balance_assets"
         StreamLoader.save_2_starrocks(table_name, headers, csv_format_data)
