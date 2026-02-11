@@ -5,6 +5,7 @@ svg/*.svg
 svg_output/*.png
 tag_output/*
 __pycache__/
+venv/
 
 .idea
 /.idea

@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # k3域名
-k3_host = "https://makeblock.ik3cloud.com"
+k3_host = "https://xx.ik3cloud.com"
 
 # 登录接口
 k3_login_api = f"{k3_host}/K3cloud/Kingdee.BOS.WebApi.ServicesStub.AuthService.ValidateUser.common.kdsvc"

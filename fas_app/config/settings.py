@@ -19,7 +19,7 @@ k3LoginReq = {
 }
 
 # K3域名
-K3HOST = "https://makeblock.ik3cloud.com/"
+K3HOST = "https://xx.ik3cloud.com/"
 
 # 登录接口API
 k3LoginAPI = "/K3cloud/Kingdee.BOS.WebApi.ServicesStub.AuthService.ValidateUser.common.kdsvc"

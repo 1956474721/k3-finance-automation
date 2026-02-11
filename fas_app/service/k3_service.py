@@ -119,7 +119,6 @@ class K3DataService:
                 "status": 500,
                 "message": f"Internal server error: {str(e)}"})
 
-    # todo 这里可以考虑用异步,但是考虑到如果调用的频率不高,可以暂时不使用异步
     def fetch_revenue_data(self, request: DataRequest):
         """
         收入成本表数据拉取到数仓业务实现逻辑
